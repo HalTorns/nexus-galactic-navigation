@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.next/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+coverage/
+.claude/settings.local.json
+*.tsbuildinfo
+tools/p0/*.png
