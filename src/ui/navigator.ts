@@ -596,6 +596,16 @@ export class GalaxyNavigator extends DomApplication {
     return null;
   }
 
+  /** Boutons +/− : zoom centré sur le lieu ou point choisi, sinon sur le centre de la vue. */
+  #zoomOnSelection(factor: number): void {
+    const viewport = this.#viewport;
+    if (!viewport) return;
+    const target = this.#targetPoint(this.#view(this.ctx.state()).pois);
+    if (!target) return viewport.zoomBy(factor);
+    const { x, y } = viewport.toScreen(target);
+    viewport.zoomBy(factor, x, y);
+  }
+
   #onClick(event: MouseEvent): void {
     const target = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-action]");
     if (!target || target.disabled) return;
@@ -612,9 +622,9 @@ export class GalaxyNavigator extends DomApplication {
       case "center":
         return this.centerOnShip();
       case "zoomIn":
-        return this.#viewport?.zoomBy(1.25);
+        return this.#zoomOnSelection(1.25);
       case "zoomOut":
-        return this.#viewport?.zoomBy(0.8);
+        return this.#zoomOnSelection(0.8);
       case "fit":
         return this.#viewport?.fit();
       case "lock":

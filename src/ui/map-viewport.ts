@@ -302,11 +302,14 @@ export class MapViewport {
   #clampPan(): void {
     const bg = this.#bg;
     if (!bg) return;
-    // L'image couvre toujours le centre de la vue : impossible de la perdre.
+    // Seule contrainte : garder au moins 15 % de l'image visible (jamais de recentrage, le point
+    // visé par la molette reste sous le curseur).
     const w = bg.width * this.scale;
     const hgt = bg.height * this.scale;
-    this.#tx = Math.min(this.#vw / 2, Math.max(this.#vw / 2 - w, this.#tx));
-    this.#ty = Math.min(this.#vh / 2, Math.max(this.#vh / 2 - hgt, this.#ty));
+    const mx = 0.15 * Math.min(w, this.#vw);
+    const my = 0.15 * Math.min(hgt, this.#vh);
+    this.#tx = Math.min(this.#vw - mx, Math.max(mx - w, this.#tx));
+    this.#ty = Math.min(this.#vh - my, Math.max(my - hgt, this.#ty));
   }
 
   #layout(): void {
