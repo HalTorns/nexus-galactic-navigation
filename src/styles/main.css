@@ -1,0 +1,677 @@
+/* Charte Nexus (même DA que la fiche personnage et Ship Command), locale aux fenêtres du module. */
+.ngn {
+  --ngn-bg: #0b131e;
+  --ngn-surface: #111923;
+  --ngn-panel: #1d2c3a;
+  --ngn-interactive: #233442;
+  --ngn-border: #304251;
+  --ngn-primary: #8ac4d5;
+  --ngn-accent: #7fc5d4;
+  --ngn-text: #e2eef5;
+  --ngn-muted: #91a5b7;
+  --ngn-inactive: #293848;
+  --ngn-warning: #f0a06a;
+  --ngn-danger: #ff5e76;
+  --ngn-success: #66e4b7;
+  --ngn-cut: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+
+  background: var(--ngn-bg);
+  color: var(--ngn-text);
+}
+
+.ngn .window-header,
+.ngn .window-content {
+  color: var(--ngn-text);
+  background: var(--ngn-bg);
+  border-color: var(--ngn-border);
+}
+
+.ngn .window-content {
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.ngn
+  .window-content
+  :is(input:not([type="checkbox"]):not([type="range"]), select, textarea, button) {
+  color: var(--ngn-text);
+  border: 1px solid var(--ngn-border);
+  background: var(--ngn-surface);
+  border-radius: 0;
+}
+
+.ngn .window-content :is(button, select) {
+  background: var(--ngn-interactive);
+}
+
+.ngn .window-content button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: auto;
+  min-height: 1.9rem;
+  padding: 0.2rem 0.6rem;
+  white-space: nowrap;
+}
+
+.ngn .window-content button:not(:disabled):hover {
+  border-color: var(--ngn-accent);
+  color: var(--ngn-primary);
+}
+
+.ngn .window-content button:disabled {
+  color: var(--ngn-muted);
+  background: var(--ngn-inactive);
+}
+
+.ngn :is(button, input, select, textarea, [tabindex]):focus-visible,
+button.ngn-fab:focus-visible {
+  outline: 2px solid var(--ngn-accent);
+  outline-offset: -2px;
+}
+
+.ngn h2,
+.ngn h3 {
+  margin: 0;
+  border: none;
+  color: var(--ngn-primary);
+  font:
+    700 0.8rem ui-monospace,
+    monospace;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.ngn .ngn-muted {
+  margin: 0;
+  color: var(--ngn-muted);
+}
+
+.ngn .window-content .ngn-icon-button {
+  flex: 0 0 1.9rem;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  color: var(--ngn-primary);
+}
+
+.ngn .window-content :is(.ngn-icon-button, button)[aria-pressed="true"] {
+  border-color: var(--ngn-accent);
+  color: var(--ngn-bg);
+  background: var(--ngn-accent);
+}
+
+.ngn .window-content button.ngn-primary:not(:disabled) {
+  border-color: var(--ngn-accent);
+  color: var(--ngn-bg);
+  background: var(--ngn-accent);
+}
+
+.ngn .window-content :is(button.ngn-danger, button.ngn-danger-outline),
+.ngn .window-content button.ngn-danger:not(:disabled):hover {
+  border-color: var(--ngn-danger);
+  color: var(--ngn-danger);
+}
+
+.ngn .window-content button.ngn-warning {
+  border-color: var(--ngn-warning);
+  color: var(--ngn-warning);
+}
+
+.ngn .ngn-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  background: var(--ngn-panel);
+  border-inline-start: 2px solid var(--ngn-accent);
+  clip-path: var(--ngn-cut);
+}
+
+.ngn .ngn-field {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  color: var(--ngn-muted);
+}
+
+.ngn .ngn-field :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+
+.ngn .ngn-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.ngn .ngn-row .ngn-field {
+  flex: 1;
+}
+
+.ngn .ngn-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.ngn .ngn-badge,
+.ngn .ngn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  margin: 0;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--ngn-border);
+  font:
+    0.7rem ui-monospace,
+    monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.ngn .ngn-badge.is-known {
+  border-color: var(--ngn-success);
+  color: var(--ngn-success);
+}
+
+.ngn .ngn-badge.is-detected,
+.ngn .ngn-pill--request,
+.ngn .ngn-pill--warning {
+  border-color: var(--ngn-warning);
+  color: var(--ngn-warning);
+}
+
+.ngn .ngn-badge.is-hidden {
+  color: var(--ngn-muted);
+}
+
+.ngn .ngn-pill--travel {
+  border-color: var(--ngn-accent);
+  color: var(--ngn-primary);
+}
+
+/* ---- Fenêtres carte (navigateur, éditeur, placement) ---- */
+
+.ngn .ngn-nav {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.ngn .ngn-toolbar,
+.ngn .ngn-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  padding: 0.35rem 0.6rem;
+  background: var(--ngn-surface);
+  border-block: 1px solid var(--ngn-border);
+}
+
+.ngn .ngn-toolbar__group {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.ngn .ngn-nav__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+
+.ngn .ngn-status {
+  justify-content: flex-end;
+}
+
+.ngn .ngn-status > :first-child {
+  margin-inline-end: auto;
+}
+
+.ngn .ngn-nav__main {
+  display: flex;
+  min-height: 0;
+}
+
+.ngn .ngn-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  flex: 0 0 19rem;
+  min-height: 0;
+  padding: 0.6rem;
+  overflow-y: auto;
+  background: var(--ngn-bg);
+  border-inline-start: 1px solid var(--ngn-border);
+}
+
+.ngn-navigator .ngn-side.is-collapsed {
+  display: none;
+}
+
+.ngn .ngn-sheet {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.ngn .ngn-sheet__art {
+  width: 100%;
+  max-height: 14rem;
+  object-fit: contain;
+  border: 1px solid var(--ngn-border);
+  background: var(--ngn-surface);
+}
+
+.ngn .ngn-sheet__name {
+  font-size: 1rem;
+  color: var(--ngn-text);
+}
+
+.ngn .ngn-sheet__description {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.ngn .ngn-sheet__actions,
+.ngn .ngn-danger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ngn .ngn-sheet__actions button {
+  flex: 1;
+}
+
+.ngn .ngn-thumb {
+  width: 3rem;
+  height: 3rem;
+  object-fit: cover;
+  border: 1px solid var(--ngn-border);
+}
+
+/* ---- Vue de carte ---- */
+
+.ngn .ngn-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: #05090f;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.ngn .ngn-viewport.is-panning {
+  cursor: grabbing;
+}
+
+.ngn .ngn-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.ngn .ngn-stage__image {
+  display: block;
+  max-width: none;
+  border: none;
+  pointer-events: none;
+}
+
+.ngn .ngn-viewport__empty {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  margin: 0;
+  color: var(--ngn-muted);
+}
+
+.ngn .ngn-viewport.is-empty .ngn-viewport__empty {
+  display: grid;
+}
+
+.ngn .ngn-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ngn .ngn-line {
+  stroke: var(--ngn-accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  opacity: 0.8;
+}
+
+.ngn .ngn-line--plan {
+  stroke: var(--ngn-text);
+  stroke-dasharray: 2 6;
+  opacity: 0.6;
+}
+
+.ngn .ngn-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Marqueur centré sur son ancre, taille écran constante quel que soit le zoom. */
+.ngn .window-content .ngn-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 0;
+  height: 0;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  pointer-events: none;
+}
+
+.ngn .ngn-marker__glyph {
+  position: absolute;
+  left: calc(var(--ngn-marker-size) / -2);
+  top: calc(var(--ngn-marker-size) / -2);
+  display: grid;
+  place-items: center;
+  width: var(--ngn-marker-size);
+  height: var(--ngn-marker-size);
+  color: var(--ngn-accent);
+  font-size: calc(var(--ngn-marker-size) * 0.62);
+  filter: drop-shadow(0 0 3px #000c);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.ngn .ngn-marker__glyph img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: none;
+}
+
+.ngn .ngn-marker.is-draggable .ngn-marker__glyph {
+  cursor: move;
+}
+
+.ngn .ngn-marker.is-detected .ngn-marker__glyph {
+  color: var(--ngn-warning);
+}
+
+.ngn .ngn-marker.is-hidden .ngn-marker__glyph {
+  opacity: 0.45;
+  outline: 1px dashed var(--ngn-muted);
+}
+
+.ngn .ngn-marker.is-selected .ngn-marker__glyph,
+.ngn .ngn-marker:focus-visible .ngn-marker__glyph {
+  outline: 2px solid var(--ngn-text);
+  outline-offset: 2px;
+}
+
+.ngn .window-content .ngn-marker:focus-visible {
+  outline: none;
+}
+
+.ngn .ngn-marker--ship .ngn-marker__glyph {
+  color: var(--ngn-text);
+  filter: drop-shadow(0 0 4px var(--ngn-accent)) drop-shadow(0 0 2px #000);
+}
+
+.ngn .ngn-marker--target .ngn-marker__glyph,
+.ngn .ngn-marker--start .ngn-marker__glyph {
+  border: 2px solid var(--ngn-text);
+  border-radius: 50%;
+  background: #0b131e99;
+}
+
+.ngn .ngn-marker--start .ngn-marker__glyph {
+  border-style: dashed;
+  border-color: var(--ngn-success);
+}
+
+/* Nom affiché seulement au survol ou au focus clavier. */
+.ngn .ngn-marker__label {
+  position: absolute;
+  top: calc(var(--ngn-marker-size) / 2 + 4px);
+  left: 0;
+  display: none;
+  padding: 0.1rem 0.4rem;
+  transform: translateX(-50%);
+  border: 1px solid var(--ngn-border);
+  background: var(--ngn-bg);
+  color: var(--ngn-text);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ngn .ngn-marker:is(:hover, :focus-visible) .ngn-marker__label,
+.ngn .ngn-marker:has(.ngn-marker__glyph:hover) .ngn-marker__label {
+  display: block;
+  z-index: 1;
+}
+
+/* ---- Gestionnaire ---- */
+
+.ngn .ngn-manager__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 0.6rem;
+  overflow-y: auto;
+}
+
+.ngn .ngn-manager__top,
+.ngn .ngn-ship__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ngn .ngn-ship__row input {
+  flex: 1;
+  min-width: 8rem;
+}
+
+.ngn .ngn-ship__row select {
+  width: auto;
+}
+
+.ngn .ngn-ship-preview {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--ngn-accent);
+  font-size: 1.3rem;
+}
+
+.ngn .ngn-ship-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: none;
+}
+
+.ngn .ngn-map-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ngn .ngn-map-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem;
+  background: var(--ngn-surface);
+  border-inline-start: 2px solid var(--ngn-border);
+}
+
+.ngn .ngn-map-row.is-active {
+  border-inline-start-color: var(--ngn-success);
+}
+
+.ngn .ngn-map-row__thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 5rem;
+  height: 3rem;
+  background: var(--ngn-bg);
+  color: var(--ngn-muted);
+  clip-path: var(--ngn-cut);
+}
+
+.ngn .ngn-map-row__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: none;
+}
+
+.ngn .ngn-map-row__name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+  min-width: 0;
+}
+
+.ngn .ngn-map-row__name strong {
+  flex-basis: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ngn .ngn-map-row__actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.ngn .ngn-empty {
+  padding: 1rem;
+  text-align: center;
+}
+
+/* ---- Alerte d'interruption ---- */
+
+.ngn.ngn-alert .ngn-alert__body {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.5rem 0.25rem;
+}
+
+.ngn.ngn-alert .ngn-alert__body i {
+  color: var(--ngn-danger);
+  font-size: 2.4rem;
+}
+
+.ngn.ngn-alert .ngn-alert__body p {
+  margin: 0;
+  color: var(--ngn-danger);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.ngn.ngn-alert {
+  border: 1px solid var(--ngn-danger);
+}
+
+.ngn.ngn-alert .window-content {
+  padding: 0.75rem;
+}
+
+/* ---- Bouton flottant ---- */
+
+button.ngn-fab {
+  position: fixed;
+  z-index: 35;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ngn-accent);
+  font-size: 1.9rem;
+  filter: drop-shadow(0 3px 4px #0008);
+  isolation: isolate;
+  touch-action: none;
+  cursor: grab;
+}
+
+button.ngn-fab::before,
+button.ngn-fab::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  clip-path: var(--ngn-cut);
+  background: var(--ngn-accent);
+}
+
+button.ngn-fab::after {
+  inset: 1px;
+  background: linear-gradient(160deg, var(--ngn-panel), var(--ngn-bg));
+}
+
+button.ngn-fab:hover {
+  color: var(--ngn-primary);
+}
+
+button.ngn-fab[aria-disabled="true"] {
+  color: var(--ngn-muted);
+  cursor: not-allowed;
+}
+
+button.ngn-fab[aria-disabled="true"]::before {
+  background: var(--ngn-border);
+}
+
+button.ngn-fab.is-alert::before {
+  background: var(--ngn-warning);
+}
+
+button.ngn-fab.is-alert {
+  color: var(--ngn-warning);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ngn * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
