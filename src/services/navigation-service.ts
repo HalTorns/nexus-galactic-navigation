@@ -1,5 +1,6 @@
 import {
   applyCommand,
+  isId,
   MODULE_ID,
   parseCommand,
   travelDue,
@@ -102,7 +103,8 @@ export class NavigationService {
       if (senderId === game.users?.activeGM?.id) ui.notifications?.info(raw.message);
       return;
     }
-    if (raw.type !== "command" || typeof raw.requestId !== "string" || !isActiveGM()) return;
+    // requestId borné (isId) : il est conservé dans la mémoire de dédoublonnage de l'autorité.
+    if (raw.type !== "command" || !isId(raw.requestId) || !isActiveGM()) return;
     const requestId = raw.requestId;
     void this.#enqueue(raw.command, senderId, requestId).then((reply) =>
       game.socket?.emit(CHANNEL, { type: "reply", ...reply }, { recipients: [senderId] })
