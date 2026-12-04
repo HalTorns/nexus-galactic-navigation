@@ -56,7 +56,8 @@ export class GalaxyEditor extends DomApplication {
     map: GalacticMap | null
   ) {
     super({
-      id: `ngn-editor-${map?.id ?? "new"}`,
+      // Chaque nouveau brouillon a sa fenêtre : un même id ferait remplacer le DOM du précédent.
+      id: `ngn-editor-${map?.id ?? `new-${foundry.utils.randomID()}`}`,
       position: {
         width: Math.round(window.innerWidth * 0.9),
         height: Math.round(window.innerHeight * 0.9),
