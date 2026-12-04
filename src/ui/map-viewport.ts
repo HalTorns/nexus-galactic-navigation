@@ -292,14 +292,10 @@ export class MapViewport {
     const bg = this.#bg;
     if (!bg || !this.#vw || !this.#vh) return;
     if (!this.#fitted || !oldW || !oldH) return this.fit();
-    // Conserver l'échelle absolue et le point central de la vue.
+    // Conserver l'échelle absolue et l'ancrage haut-gauche : la carte ne glisse pas sous le pointeur.
     const scale = this.scale;
-    const cx = (oldW / 2 - this.#tx) / scale;
-    const cy = (oldH / 2 - this.#ty) / scale;
     this.#fit = Math.min(this.#vw / bg.width, this.#vh / bg.height);
     this.#zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale / this.#fit));
-    this.#tx = this.#vw / 2 - cx * this.scale;
-    this.#ty = this.#vh / 2 - cy * this.scale;
     this.#layout();
   }
 

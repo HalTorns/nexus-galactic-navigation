@@ -254,6 +254,23 @@ button.ngn-fab:focus-visible {
   border-inline-start: 1px solid var(--ngn-border);
 }
 
+/* Navigation : la fiche se superpose à la carte. L'ouvrir ou la fermer ne change pas la taille de la vue,
+   donc la carte ne bouge pas à chaque clic. */
+.ngn-navigator .ngn-nav__main {
+  position: relative;
+}
+
+.ngn-navigator .ngn-side {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 19rem;
+  background: color-mix(in srgb, var(--ngn-bg) 92%, transparent);
+  box-shadow: -4px 0 12px #0008;
+}
+
 .ngn-navigator .ngn-side.is-collapsed {
   display: none;
 }
@@ -313,6 +330,8 @@ button.ngn-fab:focus-visible {
   cursor: grab;
   touch-action: none;
   user-select: none;
+  /* Les z-index des marqueurs restent dans la vue (sous la fiche superposée). */
+  isolation: isolate;
 }
 
 .ngn .ngn-viewport.is-panning {
