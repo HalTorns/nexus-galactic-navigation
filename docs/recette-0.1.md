@@ -94,3 +94,25 @@ Toutes les étapes passent (13/13) :
 | 4 | Fermer l'alerte par la croix rouvre aussi la carte | **Rejeté** : fermer l'alerte vaut acquittement, comportement voulu |
 
 Le relecteur confirme les corrections 1 et 6 du tour 1.
+
+## Animation du voyage (retour de HalTorns)
+
+Constat : le vaisseau sautait au lieu de glisser. Deux causes :
+
+1. Avec « réduire les animations » (Windows : effets d'animation désactivés, donc `prefers-reduced-motion`),
+   le vaisseau restait au départ puis sautait à l'arrivée. Il glisse désormais toujours ; la préférence ne coupe
+   que les effets décoratifs (halo, pulsations, défilement, onde).
+2. Foundry applique `transition: all 0.5s` à tous les boutons : les marqueurs traînaient 0,5 s derrière leur
+   position. Transition retirée sur les marqueurs.
+
+Changements visuels : accélération et décélération douces (`easeInOutSine`, l'arrêt d'une interruption tombe
+pile au moment de la finalisation, sans saut), trajet parcouru en trait plein et reste en pointillés qui
+défilent, anneau pulsant sur la destination, traînée et halo derrière le vaisseau, rotation douce vers le cap,
+onde rouge à l'arrêt d'un voyage interrompu.
+
+Vérification (recette complète relancée) : position du vaisseau échantillonnée toutes les 50 ms ; N0 : ~40
+positions distinctes par client, avance continue sans recul, y compris chez Joueur2 avec animations réduites,
+écart final ≤ 0,01 % ; N5 : glissement puis arrêt au point prévu, onde d'impact chez le MJ et Joueur1.
+Captures : [`img/voyage-en-cours.png`](img/voyage-en-cours.png), [`img/voyage-impact.png`](img/voyage-impact.png).
+Sur ce banc chargé (3 navigateurs sur une machine), une image sautée juste avant la finalisation peut laisser
+un petit rattrapage final (toléré jusqu'à 4 % de la carte dans la recette). Pas de relecture GPT pour ce lot.
