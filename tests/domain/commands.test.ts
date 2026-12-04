@@ -217,6 +217,20 @@ describe("voyages", () => {
     expect(again.travel!.origin.x).toBeCloseTo(0.45);
   });
 
+  it("finalise un voyage après un redémarrage du serveur (horloge remise à zéro)", () => {
+    const travelling = ok(publishedState(), depart(0), context({ now: 5_000_000 }));
+    const travel = travelling.travel!;
+    expect(
+      ko(travelling, { action: "finalize", travelId: travel.id }, context({ now: 4_990_000 }))
+    ).toMatch(/en cours/);
+    const done = ok(
+      travelling,
+      { action: "finalize", travelId: travel.id },
+      context({ now: 1_000 })
+    );
+    expect(done.phase).toBe("idle");
+  });
+
   it("le niveau n'est visible que si le MJ le demande", () => {
     expect(ok(publishedState(), depart(3)).travel!.visibleDanger).toBeNull();
     expect(ok(publishedState(), depart(3, true)).travel!.visibleDanger).toBe(3);

@@ -2,6 +2,7 @@ import {
   applyCommand,
   MODULE_ID,
   parseCommand,
+  travelDue,
   ValidationError,
   type Command,
   type Context
@@ -162,7 +163,7 @@ export class NavigationService {
   /** L'autorité seule finalise un voyage, à l'heure prévue (y compris après une reprise). */
   readonly #tick = (): void => {
     const travel = this.store.state.travel;
-    if (!travel || !isActiveGM() || serverNow() < travel.finishAt) return;
+    if (!travel || !isActiveGM() || !travelDue(travel, serverNow())) return;
     if (this.#finalizing === travel.id) return;
     this.#finalizing = travel.id;
     void this.#enqueue(

@@ -224,6 +224,16 @@ function startTravel(
   };
 }
 
+/** Marge de désynchronisation tolérée entre horloges estimées (changement de MJ actif). */
+const CLOCK_RESET_MS = 60_000;
+
+/**
+ * L'heure serveur Foundry est le temps écoulé depuis le démarrage du serveur : après un
+ * redémarrage pendant un voyage, elle repart de zéro. Un voyage « dans le futur » est alors dû.
+ */
+export const travelDue = (travel: { startedAt: number; finishAt: number }, now: number) =>
+  now >= travel.finishAt || now < travel.startedAt - CLOCK_RESET_MS;
+
 function apply(state: PrivateState, command: Command, ctx: Context): Result {
   if (!ctx.isGM && !isPlayerAction(command.action)) return fail("Action réservée au MJ.");
   const map = activeMap(state);
@@ -405,7 +415,7 @@ function apply(state: PrivateState, command: Command, ctx: Context): Result {
       const travel = state.travel;
       // Idempotent : un voyage déjà finalisé n'est jamais appliqué deux fois.
       if (!travel || travel.id !== command.travelId) return fail("Voyage déjà terminé.");
-      if (ctx.now < travel.finishAt) return fail("Voyage en cours.");
+      if (!travelDue(travel, ctx.now)) return fail("Voyage en cours.");
       const stop =
         travel.outcome === "arrived"
           ? travel.destination
