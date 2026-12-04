@@ -37,6 +37,8 @@ interface Marker {
   el: HTMLButtonElement;
   spec: MarkerSpec;
   key: string;
+  /** Angle appliqué (non normalisé) : la transition CSS tourne par le plus court chemin. */
+  angle?: number;
 }
 
 type Gesture =
@@ -179,6 +181,11 @@ export class MapViewport {
     this.#place(marker);
   }
 
+  /** Classe d'état sur un marqueur (animation du vaisseau) sans le recréer. */
+  toggleMarkerClass(id: string, className: string, on: boolean): void {
+    this.#markers.get(id)?.el.classList.toggle(className, on);
+  }
+
   setLines(lines: Line[]): void {
     this.#lines = lines;
     this.#drawLines();
@@ -196,6 +203,7 @@ export class MapViewport {
         "data-marker-id": spec.id,
         "aria-label": spec.label
       },
+      spec.kind === "ship" ? h("span", { class: "ngn-marker__trail" }) : null,
       h("span", { class: "ngn-marker__glyph" }, glyph),
       h("span", { class: "ngn-marker__label", text: spec.label })
     );
@@ -208,7 +216,13 @@ export class MapViewport {
     if (marker.spec.kind !== "ship") return;
     const glyph = marker.el.querySelector<HTMLElement>(".ngn-marker__glyph");
     const offset = marker.spec.logo ? shipIconOffset(marker.spec.logo) : 0;
-    if (glyph) glyph.style.transform = `rotate(${(marker.spec.rotation ?? 0) + offset}deg)`;
+    const heading = marker.spec.rotation ?? 0;
+    const target = heading + offset;
+    const previous = marker.angle ?? target;
+    const angle = previous + ((((target - previous) % 360) + 540) % 360) - 180;
+    marker.angle = angle;
+    marker.el.style.setProperty("--ngn-heading", `${heading}deg`);
+    if (glyph) glyph.style.transform = `rotate(${angle}deg)`;
   }
 
   // ---- caméra ---------------------------------------------------------------------------
@@ -312,19 +326,23 @@ export class MapViewport {
   }
 
   #drawLines(): void {
-    this.#svg.replaceChildren(
-      ...this.#lines.map((line) => {
-        const a = this.toScreen(line.from);
-        const b = this.toScreen(line.to);
-        const el = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        el.setAttribute("x1", String(a.x));
-        el.setAttribute("y1", String(a.y));
-        el.setAttribute("x2", String(b.x));
-        el.setAttribute("y2", String(b.y));
-        el.setAttribute("class", line.className);
-        return el;
-      })
-    );
+    // Éléments réutilisés : redessinés à chaque image pendant un voyage sans relancer leurs animations CSS.
+    const existing = [...this.#svg.children];
+    existing.slice(this.#lines.length).forEach((el) => el.remove());
+    this.#lines.forEach((line, index) => {
+      let el = existing[index];
+      if (!el) {
+        el = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        this.#svg.append(el);
+      }
+      const a = this.toScreen(line.from);
+      const b = this.toScreen(line.to);
+      el.setAttribute("x1", String(a.x));
+      el.setAttribute("y1", String(a.y));
+      el.setAttribute("x2", String(b.x));
+      el.setAttribute("y2", String(b.y));
+      if (el.getAttribute("class") !== line.className) el.setAttribute("class", line.className);
+    });
   }
 
   // ---- interactions ---------------------------------------------------------------------

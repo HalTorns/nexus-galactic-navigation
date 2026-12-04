@@ -1,5 +1,6 @@
 import {
   DANGERS,
+  easeInOutSine,
   interpolate,
   interruptionChance,
   projectPublic,
@@ -9,7 +10,8 @@ import {
   type Destination,
   type Point,
   type PrivateState,
-  type PublicPoi
+  type PublicPoi,
+  type TravelPrivate
 } from "../domain";
 import { serverNow } from "../services/navigation-service";
 import { button, h, icon, iconButton } from "./dom";
@@ -34,8 +36,9 @@ interface ViewPoi {
 
 const SHIP_ID = "__ship";
 const TARGET_ID = "__target";
+const DEST_ID = "__destination";
+const IMPACT_MS = 1200;
 const DISCOVERY_LABEL = { hidden: "Masqué", detected: "Détecté", known: "Connu" } as const;
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const dangerLabel = (danger: Danger) =>
   `N${danger} · ${interruptionChance(danger)} % d'incident`;
@@ -57,6 +60,9 @@ export class GalaxyNavigator extends DomApplication {
   #mapId: string | null = null;
   #frame = 0;
   #animatedTravel: string | null = null;
+  #impactTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Voyage interrompu dont l'onde d'impact n'a pas encore été jouée. */
+  #impactDue = false;
   #els!: {
     title: HTMLElement;
     gmTools: HTMLElement;
@@ -136,6 +142,8 @@ export class GalaxyNavigator extends DomApplication {
 
   protected override teardown(): void {
     cancelAnimationFrame(this.#frame);
+    clearTimeout(this.#impactTimer);
+    this.#impactDue = false;
     this.#frame = 0;
     this.#animatedTravel = null;
     this.#viewport?.destroy();
@@ -260,10 +268,21 @@ export class GalaxyNavigator extends DomApplication {
         label: "Destination choisie",
         kind: "target"
       });
+    if (state.travel)
+      markers.push({
+        id: DEST_ID,
+        point: state.travel.destination,
+        size: 30,
+        logo: null,
+        label: "Destination du voyage",
+        kind: "target",
+        className: "is-travel-destination"
+      });
     if (state.position)
       markers.push({
         id: SHIP_ID,
-        point: state.position.point,
+        // Pendant un trajet, un rafraîchissement ne doit pas ramener le vaisseau au départ.
+        point: state.travel ? this.#travelPoint(state.travel).point : state.position.point,
         size: 44,
         logo: state.ship.logo,
         label: state.ship.name,
@@ -287,13 +306,14 @@ export class GalaxyNavigator extends DomApplication {
 
   #updateLines(state: PrivateState): void {
     const lines: Line[] = [];
-    if (state.travel)
-      lines.push({
-        from: state.travel.origin,
-        to: state.travel.destination,
-        className: "ngn-line ngn-line--travel"
-      });
-    else if (state.position) {
+    if (state.travel) {
+      // Parcouru en trait plein, reste en pointillés qui défilent.
+      const { point } = this.#travelPoint(state.travel);
+      lines.push(
+        { from: point, to: state.travel.destination, className: "ngn-line ngn-line--travel" },
+        { from: state.travel.origin, to: point, className: "ngn-line ngn-line--done" }
+      );
+    } else if (state.position) {
       const target = this.#targetPoint(this.#view(state).pois);
       if (target)
         lines.push({
@@ -307,35 +327,68 @@ export class GalaxyNavigator extends DomApplication {
 
   // ---- animation ----------------------------------------------------------------------
 
+  /**
+   * Position affichée : accélération et décélération douces, arrêt pile au point prévu (la
+   * finalisation de l'autorité arrive à finishAt, calculé sur la même courbe : aucun saut).
+   */
+  #travelPoint(travel: TravelPrivate): { point: Point; stopped: boolean } {
+    const fraction = Math.min(
+      easeInOutSine(travelProgress(travel.startedAt, travel.durationMs, serverNow())),
+      travel.stopFraction
+    );
+    return {
+      point: interpolate(travel.origin, travel.destination, fraction),
+      stopped: fraction >= travel.stopFraction
+    };
+  }
+
   #animate(state: PrivateState): void {
     const travel = state.travel;
     if (!travel) {
+      // Finalisation reçue avant la dernière image (images sautées) : l'onde a quand même lieu.
+      if (this.#impactDue && this.#viewport) this.#impact(this.#viewport);
       cancelAnimationFrame(this.#frame);
       this.#frame = 0;
       this.#animatedTravel = null;
+      this.#viewport?.toggleMarkerClass(SHIP_ID, "is-moving", false);
       return;
     }
-    if (this.#animatedTravel === travel.id && this.#frame) return;
+    // Une seule boucle (et une seule onde d'impact) par voyage ; teardown remet à zéro.
+    if (this.#animatedTravel === travel.id) return;
     this.#animatedTravel = travel.id;
+    this.#impactDue = travel.outcome === "interrupted";
+    // Toujours animé, même avec prefers-reduced-motion : le déplacement est l'information.
+    // Seuls les effets décoratifs (halo, pulsations, onde) sont coupés par la feuille de style.
     const step = () => {
       const current = this.ctx.state().travel;
-      if (!current || current.id !== travel.id || !this.#viewport) {
+      const viewport = this.#viewport;
+      if (!current || current.id !== travel.id || !viewport) {
         this.#frame = 0;
         return;
       }
-      // Le marqueur s'arrête au point prévu ; la position officielle arrive ensuite de l'autorité.
-      const progress = reducedMotion()
-        ? 0
-        : travelProgress(current.startedAt, current.durationMs, serverNow());
-      const fraction = Math.min(progress, current.stopFraction);
-      this.#viewport.moveMarker(
-        SHIP_ID,
-        interpolate(current.origin, current.destination, fraction),
-        current.headingDeg
-      );
+      const { point, stopped } = this.#travelPoint(current);
+      viewport.moveMarker(SHIP_ID, point, current.headingDeg);
+      this.#updateLines(this.ctx.state());
+      viewport.toggleMarkerClass(SHIP_ID, "is-moving", !stopped);
+      if (stopped) {
+        this.#frame = 0;
+        if (current.outcome === "interrupted") this.#impact(viewport);
+        return;
+      }
       this.#frame = requestAnimationFrame(step);
     };
     this.#frame = requestAnimationFrame(step);
+  }
+
+  /** Onde rouge brève sur le vaisseau à l'arrêt d'un voyage interrompu (avant l'alerte). */
+  #impact(viewport: MapViewport): void {
+    this.#impactDue = false;
+    viewport.toggleMarkerClass(SHIP_ID, "is-impact", true);
+    clearTimeout(this.#impactTimer);
+    this.#impactTimer = setTimeout(
+      () => this.#viewport?.toggleMarkerClass(SHIP_ID, "is-impact", false),
+      IMPACT_MS
+    );
   }
 
   // ---- fiche latérale -----------------------------------------------------------------
@@ -523,14 +576,14 @@ export class GalaxyNavigator extends DomApplication {
       this.update();
       return;
     }
-    if (id === TARGET_ID) return;
+    if (id === TARGET_ID || id === DEST_ID) return;
     this.#select({ kind: "poi", id });
   }
 
   #onDrag(id: string, point: Point): void {
     const state = this.ctx.state();
     if (id === SHIP_ID) void this.ctx.run({ action: "moveShip", point }).then(() => this.update());
-    else if (state.activeMapId && id !== TARGET_ID)
+    else if (state.activeMapId && id !== TARGET_ID && id !== DEST_ID)
       void this.ctx
         .run({ action: "movePoi", mapId: state.activeMapId, poiId: id, point })
         .then(() => this.update());

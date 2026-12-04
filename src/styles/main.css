@@ -368,6 +368,23 @@ button.ngn-fab:focus-visible {
   opacity: 0.6;
 }
 
+/* Voyage : reste du trajet en pointillés qui défilent vers la destination, parcouru en trait plein. */
+.ngn .ngn-line--travel {
+  animation: ngn-dash-flow 0.8s linear infinite;
+}
+
+.ngn .ngn-line--done {
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+  opacity: 0.95;
+}
+
+@keyframes ngn-dash-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
 .ngn .ngn-markers {
   position: absolute;
   inset: 0;
@@ -387,6 +404,8 @@ button.ngn-fab:focus-visible {
   border: none;
   background: none;
   pointer-events: none;
+  /* Foundry anime tous les boutons (transition: all 0.5s) : le marqueur traînerait derrière sa position. */
+  transition: none;
 }
 
 .ngn .ngn-marker__glyph {
@@ -439,6 +458,73 @@ button.ngn-fab:focus-visible {
   filter: drop-shadow(0 0 4px var(--ngn-accent)) drop-shadow(0 0 2px #000);
 }
 
+.ngn .ngn-marker--ship .ngn-marker__glyph {
+  transition: transform 300ms ease;
+}
+
+/* Traînée derrière le vaisseau (0° = vers le haut : la traînée part vers le bas puis suit le cap). */
+.ngn .ngn-marker__trail {
+  position: absolute;
+  top: 0;
+  left: -2px;
+  width: 4px;
+  height: calc(var(--ngn-marker-size) * 1.2);
+  border-radius: 2px;
+  background: linear-gradient(to bottom, var(--ngn-accent), transparent);
+  filter: blur(1px);
+  opacity: 0;
+  transform: rotate(var(--ngn-heading, 0deg));
+  transform-origin: top center;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+.ngn .ngn-marker--ship.is-moving .ngn-marker__trail {
+  opacity: 0.7;
+}
+
+.ngn .ngn-marker--ship.is-moving .ngn-marker__glyph {
+  animation: ngn-engine 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes ngn-engine {
+  from {
+    filter: drop-shadow(0 0 4px var(--ngn-accent)) drop-shadow(0 0 2px #000);
+  }
+  to {
+    filter: drop-shadow(0 0 9px var(--ngn-accent)) drop-shadow(0 0 2px #000);
+  }
+}
+
+/* Interruption : onde rouge brève à l'arrêt, avant l'alerte. */
+.ngn .ngn-marker--ship.is-impact .ngn-marker__glyph {
+  color: var(--ngn-danger);
+}
+
+.ngn .ngn-marker--ship.is-impact::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--ngn-marker-size) / -2);
+  left: calc(var(--ngn-marker-size) / -2);
+  width: var(--ngn-marker-size);
+  height: var(--ngn-marker-size);
+  border: 2px solid var(--ngn-danger);
+  border-radius: 50%;
+  animation: ngn-impact 0.9s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes ngn-impact {
+  from {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
 .ngn .ngn-marker--target .ngn-marker__glyph,
 .ngn .ngn-marker--start .ngn-marker__glyph {
   border: 2px solid var(--ngn-text);
@@ -449,6 +535,25 @@ button.ngn-fab:focus-visible {
 .ngn .ngn-marker--start .ngn-marker__glyph {
   border-style: dashed;
   border-color: var(--ngn-success);
+}
+
+/* Anneau pulsant sur la destination pendant le trajet. */
+.ngn .ngn-marker--target.is-travel-destination .ngn-marker__glyph {
+  border-color: var(--ngn-accent);
+  cursor: default;
+  animation: ngn-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ngn-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
 }
 
 /* Nom affiché seulement au survol ou au focus clavier. */
