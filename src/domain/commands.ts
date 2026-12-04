@@ -225,7 +225,7 @@ function startTravel(
 }
 
 /** Marge de désynchronisation tolérée entre horloges estimées (changement de MJ actif). */
-const CLOCK_RESET_MS = 60_000;
+const CLOCK_RESET_MS = 10_000;
 
 /**
  * L'heure serveur Foundry est le temps écoulé depuis le démarrage du serveur : après un
