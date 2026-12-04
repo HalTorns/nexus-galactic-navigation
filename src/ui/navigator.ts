@@ -440,6 +440,7 @@ export class GalaxyNavigator extends DomApplication {
     const key = JSON.stringify([
       state.phase,
       pending?.id,
+      pending && projectPublic(state).pending?.destinationLabel,
       travel?.id,
       state.locked,
       gm,
