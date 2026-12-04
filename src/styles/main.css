@@ -30,6 +30,8 @@
   min-height: 0;
   padding: 0;
   overflow: hidden;
+  /* clip (et non hidden) : un élément focalisé ne peut pas faire défiler le contenu. */
+  overflow: clip;
 }
 
 .ngn
@@ -240,6 +242,7 @@ button.ngn-fab:focus-visible {
 .ngn .ngn-nav__main {
   display: flex;
   min-height: 0;
+  overflow: clip;
 }
 
 .ngn .ngn-side {
@@ -325,7 +328,8 @@ button.ngn-fab:focus-visible {
   position: relative;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
+  /* clip : le focus d'un marqueur hors cadre ne fait pas défiler la carte (décalage au clic). */
+  overflow: clip;
   background: #05090f;
   cursor: grab;
   touch-action: none;

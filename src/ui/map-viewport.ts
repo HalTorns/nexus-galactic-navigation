@@ -1,7 +1,8 @@
 import { clampPoint, type Logo, type MapBackground, type Point } from "../domain";
 import { h, logoElement, shipIconOffset } from "./dom";
 
-export const ZOOM_MIN = 0.5;
+/** Zoom minimal = ajustement « contain » : toute l'image visible, jamais plus petite. */
+export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 5;
 const DRAG_THRESHOLD = 4;
 const KEY_PAN = 60;
@@ -302,14 +303,12 @@ export class MapViewport {
   #clampPan(): void {
     const bg = this.#bg;
     if (!bg) return;
-    // Seule contrainte : garder au moins 15 % de l'image visible (jamais de recentrage, le point
-    // visé par la molette reste sous le curseur).
-    const w = bg.width * this.scale;
-    const hgt = bg.height * this.scale;
-    const mx = 0.15 * Math.min(w, this.#vw);
-    const my = 0.15 * Math.min(hgt, this.#vh);
-    this.#tx = Math.min(this.#vw - mx, Math.max(mx - w, this.#tx));
-    this.#ty = Math.min(this.#vh - my, Math.max(my - hgt, this.#ty));
+    // Carte fixée au cadre : plus petite que la vue sur un axe, elle y reste centrée ; sinon ses
+    // bords ne rentrent jamais dans le cadre (pas de vide au glisser).
+    const axis = (t: number, size: number, view: number) =>
+      size <= view ? (view - size) / 2 : Math.min(0, Math.max(view - size, t));
+    this.#tx = axis(this.#tx, bg.width * this.scale, this.#vw);
+    this.#ty = axis(this.#ty, bg.height * this.scale, this.#vh);
   }
 
   #layout(): void {
