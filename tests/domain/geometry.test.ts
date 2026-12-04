@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { heading, interpolate, isUnitPoint, travelProgress } from "../../src/domain";
+import {
+  easeInOutSine,
+  easeInOutSineInverse,
+  heading,
+  interpolate,
+  isUnitPoint,
+  travelProgress
+} from "../../src/domain";
 
 describe("géométrie", () => {
   it("interpole aux bornes et borne t", () => {
@@ -38,5 +45,21 @@ describe("géométrie", () => {
     expect(travelProgress(1000, 3000, 500)).toBe(0);
     expect(travelProgress(1000, 3000, 2500)).toBe(0.5);
     expect(travelProgress(1000, 3000, 9000)).toBe(1);
+  });
+});
+
+describe("easeInOutSine", () => {
+  it("bornes, symétrie et inverse", () => {
+    expect(easeInOutSine(0)).toBe(0);
+    expect(easeInOutSine(1)).toBe(1);
+    expect(easeInOutSine(0.5)).toBeCloseTo(0.5);
+    expect(easeInOutSine(-1)).toBe(0);
+    expect(easeInOutSine(2)).toBe(1);
+    expect(easeInOutSineInverse(0)).toBe(0);
+    expect(easeInOutSineInverse(1)).toBe(1);
+    for (const f of [0.1, 0.25, 0.42, 0.9]) {
+      expect(easeInOutSine(easeInOutSineInverse(f))).toBeCloseTo(f, 12);
+      expect(easeInOutSineInverse(easeInOutSine(f))).toBeCloseTo(f, 12);
+    }
   });
 });

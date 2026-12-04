@@ -28,6 +28,12 @@ export const clampPoint = (point: Point): Point => ({ x: clamp01(point.x), y: cl
 export const samePoint = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.y - b.y) < SAME_POINT_EPSILON;
 
+/** Accélération puis décélération douces : fraction de distance pour une fraction de temps. */
+export const easeInOutSine = (t: number) => (1 - Math.cos(Math.PI * clamp01(t))) / 2;
+
+/** Inverse d'easeInOutSine : fraction de temps pour atteindre une fraction de distance. */
+export const easeInOutSineInverse = (f: number) => Math.acos(1 - 2 * clamp01(f)) / Math.PI;
+
 /** Progression d'un trajet entre 0 et 1 à l'instant `now`. */
 export const travelProgress = (startedAt: number, durationMs: number, now: number) =>
   durationMs <= 0 ? 1 : clamp01((now - startedAt) / durationMs);

@@ -1,6 +1,6 @@
 import { LIMITS, TRAVEL_DURATION_MS } from "./constants";
 import { isDanger, resolveTravel } from "./danger";
-import { heading, interpolate, samePoint } from "./geometry";
+import { easeInOutSineInverse, heading, interpolate, samePoint } from "./geometry";
 import {
   cleanName,
   invariantViolations,
@@ -213,7 +213,8 @@ function startTravel(
     danger: level,
     outcome: interrupted ? "interrupted" : "arrived",
     stopFraction,
-    finishAt: ctx.now + TRAVEL_DURATION_MS * stopFraction
+    // Le vaisseau suit easeInOutSine : il atteint la fraction d'arrêt à easeInOutSineInverse(f).
+    finishAt: ctx.now + TRAVEL_DURATION_MS * easeInOutSineInverse(stopFraction)
   };
   return {
     ...state,
