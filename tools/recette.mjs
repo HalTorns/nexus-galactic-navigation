@@ -387,12 +387,15 @@ await step("Départ direct MJ N5 : arrêt intermédiaire, alerte chez tous", asy
   await clickMap(root, FREE_AT);
   await root.locator("select[name=depart-danger]").selectOption("5");
   await root.locator("[data-action=depart]").click();
+  // Joueur2 ferme la carte pendant le trajet : OK sur l'alerte doit la rouvrir (AC36).
+  await nav(p2).waitFor();
+  await closeNav(p2);
   for (const page of all) {
     const alert = page.locator(".ngn-alert");
     await alert.waitFor({ timeout: 10000 });
     assert.match(await alert.textContent(), /Voyage interrompu !/);
   }
-  await capture(p2, p2.locator("body"), "alerte-interruption.png");
+  await capture(p1, p1.locator("body"), "alerte-interruption.png");
   const s = await state(gm);
   const p = s.position.point;
   const t = (p.x - origin.x) / (FREE_AT.x - origin.x);

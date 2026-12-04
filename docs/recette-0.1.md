@@ -30,8 +30,8 @@ Toutes les étapes passent (13/13) :
 | Sécurité des intentions | Intentions brutes envoyées par le socket depuis un joueur : `depart`, `setLock`, `moveShip`, `finalize` refusés ; demande vers un lieu masqué refusée |
 | Demandes | Demande de Joueur1 ; chez Joueur2 le bouton est désactivé et une intention envoyée quand même est refusée par l'autorité |
 | Refus MJ | Retour à l'arrêt ; Joueur1 reçoit « Le MJ a refusé la demande de voyage. » |
-| Autorisation N0 | Durée 3 059 ms (heure serveur) sur les 3 clients ; arrivée exacte sur le lieu ; positions identiques sur les 3 clients ; carte rouverte automatiquement chez les deux joueurs |
-| Départ direct N5 | Arrêt sur la trajectoire entre 10 et 90 % (52,8 % au dernier passage) ; alerte « Voyage interrompu ! » chez les 3 clients ; positions identiques |
+| Autorisation N0 | Durée 3 031 ms (heure serveur) sur les 3 clients ; arrivée exacte sur le lieu ; positions identiques sur les 3 clients ; carte rouverte automatiquement chez les deux joueurs |
+| Départ direct N5 | Arrêt sur la trajectoire entre 10 et 90 % (63,1 % au dernier passage) ; alerte « Voyage interrompu ! » chez les 3 clients ; positions identiques ; Joueur2 ferme sa carte pendant le trajet et OK la rouvre (AC36) |
 | Verrouillage | Fenêtres des joueurs fermées, bouton grisé (« navigation verrouillée »), demande brute refusée ; déverrouillage : bouton réactivé |
 | Caméra | Zoom (boutons, molette), déplacement, redimensionnement de la fenêtre, ajustement : lieu et vaisseau restent à leurs coordonnées normalisées, état inchangé |
 | Persistance | Rechargement des 3 clients : état identique, carte et vaisseau restaurés |
@@ -53,7 +53,7 @@ Toutes les étapes passent (13/13) :
    démarrage du serveur Foundry (mesuré : ~646 000 ms après 10 min), pas une heure absolue. Un voyage enregistré
    juste avant la fermeture du monde gardait un `finishAt` dans le « futur » de la nouvelle horloge et restait
    « en cours » aussi longtemps que l'ancien serveur avait tourné. Correction : un voyage est dû si l'heure est
-   passée **ou** si elle est en retard de plus de 60 s sur son départ (horloge remise à zéro), dans la commande
+   passée **ou** si elle est en retard de plus de 10 s sur son départ (horloge remise à zéro), dans la commande
    `finalize` comme dans la boucle de l'autorité. Test unitaire ajouté.
 
 ## Écarts et limites constatés
@@ -68,3 +68,29 @@ Toutes les étapes passent (13/13) :
 - L'alerte d'interruption s'ouvre au centre de l'écran et peut masquer le vaisseau jusqu'au clic sur OK.
 - Recette faite avec un seul MJ : la bascule de MJ actif n'a pas été rejouée dans Foundry.
 - Création des mondes : l'action `createWorld` passe par la route `/create` en V14 (et non `/setup`).
+
+## Relecture GPT (gpt-6.2-sol, effort medium, 2 tours)
+
+### Tour 1 (8 points)
+
+| # | Point | Décision |
+| --- | --- | --- |
+| 1 | Deux MJ en bascule écrivent la même révision : un client ignore la seconde écriture et diverge | **Corrigé** : le store n'ignore que l'écho identique et suit sinon la dernière valeur stockée. La perte de l'une des deux écritures concurrentes reste une limite (un seul MJ prévu) |
+| 2 | Le doublon d'une intention déjà refusée peut recréer une demande chez un nouveau MJ actif | **Rejeté** : un joueur peut de toute façon émettre une nouvelle demande légitime ; rejouer un ancien `requestId` ne donne aucun pouvoir de plus |
+| 3 | Le marqueur joueur s'arrête au point d'interruption avant la finalisation | **Rejeté** : l'écart est la seule latence d'écriture (~0,1–1 s) ; l'alerte reste la révélation officielle, conformément au principe « arrêt au point prévu » |
+| 4 | Glisser du vaisseau sur une carte, traité après la publication d'une autre carte par un second MJ | **Rejeté** : exige deux MJ actifs simultanés et une publication pendant le geste ; hors usage prévu |
+| 5 | Redémarrage rapide du serveur : le seuil de 60 s prolonge un trajet | **Corrigé** : seuil ramené à 10 s |
+| 6 | Lieu repassé de Connu à Détecté : l'ancien nom reste dans la barre d'état d'une demande en cours | **Corrigé** (fuite d'interface réelle) : libellé public inclus dans la clé de rendu |
+| 7 | Éditeurs fermés conservés dans le registre | **Corrigé** : registre purgé à l'ouverture suivante |
+| 8 | OK sur l'alerte ne rouvre pas une carte fermée pendant le trajet (AC36) | **Corrigé**, et vérifié par la recette |
+
+### Tour 2 (relecture des corrections + bugs hauts restants)
+
+| # | Point | Décision |
+| --- | --- | --- |
+| 1 | Deux « Nouvelle carte » partagent l'id `ngn-editor-new` : le second remplace le DOM du premier, brouillon perdu | **Corrigé** : id de fenêtre unique par nouveau brouillon |
+| 2 | `requestId` de taille arbitraire conservé dans la mémoire de dédoublonnage de l'autorité | **Corrigé** : intention ignorée si `requestId` n'est pas un identifiant (`isId`, 64 caractères max) |
+| 3 | Seuil de 10 s : un recul de plus de 10 s de l'horloge du poste MJ finaliserait un trajet en avance | **Rejeté** : le résultat et le point d'arrêt sont tirés au départ ; une finalisation anticipée ne fait que raccourcir l'animation, alors qu'un trajet bloqué empêche toute navigation |
+| 4 | Fermer l'alerte par la croix rouvre aussi la carte | **Rejeté** : fermer l'alerte vaut acquittement, comportement voulu |
+
+Le relecteur confirme les corrections 1 et 6 du tour 1.
