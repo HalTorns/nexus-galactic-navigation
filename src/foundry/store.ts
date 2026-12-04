@@ -36,7 +36,14 @@ export class StateStore {
     try {
       const next = parseState(game.settings?.get(MODULE_ID, SETTING));
       this.#error = null;
-      if (this.#loaded && next.revision === previous.revision) return;
+      // Même révision et même contenu : écho de notre propre écriture. Deux MJ en bascule peuvent
+      // écrire la même révision : on suit alors la dernière valeur stockée pour converger.
+      if (
+        this.#loaded &&
+        next.revision === previous.revision &&
+        JSON.stringify(next) === JSON.stringify(previous)
+      )
+        return;
       this.#state = next;
       this.#loaded = true;
     } catch (error) {
