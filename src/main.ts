@@ -64,6 +64,7 @@ const ctx: NavContext = {
   },
   openEditor(mapId) {
     if (!isGM()) return;
+    for (const [key, open] of editors) if (!open.rendered) editors.delete(key);
     const map = mapId ? (store.state.maps.find(({ id }) => id === mapId) ?? null) : null;
     const key = map?.id ?? `new-${foundry.utils.randomID()}`;
     let editor = editors.get(key);
@@ -96,8 +97,8 @@ async function showInterruption(travelId: string) {
     ok: { label: "OK", icon: "fa-solid fa-check" },
     rejectClose: false
   } as never);
-  // OK ramène à la carte si elle est encore accessible ; sinon retour à Foundry.
-  if (navigator?.rendered && (isGM() || !playerBlocker(store.state))) navigator.bringToFront();
+  // OK ramène à la carte si elle est encore accessible (AC36) ; sinon retour à Foundry.
+  if (isGM() || !playerBlocker(store.state)) ctx.openNavigator();
 }
 
 function refreshAll(state: PrivateState) {
