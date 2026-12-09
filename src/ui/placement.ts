@@ -3,6 +3,7 @@ import { button, h } from "./dom";
 import { DomApplication } from "./dom-application";
 import type { NavContext } from "./context";
 import { MapViewport, type MarkerSpec } from "./map-viewport";
+import { t } from "../i18n";
 
 const SHIP_ID = "__ship";
 const START_ID = "__start";
@@ -27,6 +28,10 @@ export class ShipPlacement extends DomApplication {
     });
   }
 
+  override get title() {
+    return t("Placer le vaisseau");
+  }
+
   static override DEFAULT_OPTIONS = {
     id: "ngn-placement",
     classes: ["ngn", "ngn-placement"],
@@ -44,7 +49,7 @@ export class ShipPlacement extends DomApplication {
       onCenterRequest: () => viewport.fit()
     });
     this.#viewport = viewport;
-    this.#confirm = button("confirm", "Publier avec cette position", "fa-solid fa-check", {
+    this.#confirm = button("confirm", t("Publier avec cette position"), "fa-solid fa-check", {
       class: "ngn-primary"
     });
     const start = this.#map()?.defaultPosition;
@@ -57,7 +62,9 @@ export class ShipPlacement extends DomApplication {
           { class: "ngn-toolbar" },
           h("p", {
             class: "ngn-muted",
-            text: "Cliquez sur la carte pour placer le vaisseau, puis confirmez. Rien n'est publié avant confirmation."
+            text: t(
+              "Cliquez sur la carte pour placer le vaisseau, puis confirmez. Rien n'est publié avant confirmation."
+            )
           })
         ),
         h("div", { class: "ngn-nav__main" }, viewport.root),
@@ -65,9 +72,9 @@ export class ShipPlacement extends DomApplication {
           "footer",
           { class: "ngn-status" },
           start
-            ? button("useStart", "Utiliser le point de départ", "fa-solid fa-flag-checkered")
+            ? button("useStart", t("Utiliser le point de départ"), "fa-solid fa-flag-checkered")
             : null,
-          button("cancel", "Annuler", "fa-solid fa-xmark"),
+          button("cancel", t("Annuler"), "fa-solid fa-xmark"),
           this.#confirm
         )
       )
@@ -107,7 +114,8 @@ export class ShipPlacement extends DomApplication {
     const viewport = this.#viewport;
     if (!viewport) return;
     if (!map) return void this.close();
-    if (this.window.title) this.window.title.textContent = `Placer le vaisseau : ${map.name}`;
+    if (this.window.title)
+      this.window.title.textContent = t("Placer le vaisseau : {name}", { name: map.name });
     viewport.setBackground(map.background);
     const state = this.ctx.state();
     const markers: MarkerSpec[] = map.pois.map((poi) => ({
@@ -125,7 +133,7 @@ export class ShipPlacement extends DomApplication {
         point: map.defaultPosition,
         size: 28,
         logo: null,
-        label: "Point de départ proposé (cliquer pour l'utiliser)",
+        label: t("Point de départ proposé (cliquer pour l'utiliser)"),
         kind: "start"
       });
     if (this.#point)

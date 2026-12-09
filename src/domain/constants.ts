@@ -1,6 +1,12 @@
 export const MODULE_ID = "nexus-galactic-navigation";
 export const SCHEMA_VERSION = 1;
 export const TRAVEL_DURATION_MS = 3000;
+/** Réglage monde « Durée d'un voyage » (HalTorns 2026-12-09) : 2 à 10 s. */
+export const TRAVEL_SECONDS = { min: 2, max: 10, default: 3 } as const;
+export const travelMsFor = (seconds: unknown): number =>
+  typeof seconds === "number" && Number.isFinite(seconds)
+    ? Math.round(Math.min(TRAVEL_SECONDS.max, Math.max(TRAVEL_SECONDS.min, seconds)) * 1000)
+    : TRAVEL_DURATION_MS;
 export const LIMITS = {
   nameMax: 120,
   descriptionMax: 8000,

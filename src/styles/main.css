@@ -803,3 +803,9 @@ button.ngn-fab.is-alert {
     animation: none !important;
   }
 }
+
+/* Réglage client « Animations réduites » (le vaisseau, animé en JS, se déplace toujours). */
+body.ngn-reduced-motion .ngn * {
+  transition: none !important;
+  animation: none !important;
+}

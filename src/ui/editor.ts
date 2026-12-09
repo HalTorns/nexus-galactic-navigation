@@ -14,6 +14,7 @@ import { DomApplication } from "./dom-application";
 import type { NavContext } from "./context";
 import { MapViewport, type MarkerSpec } from "./map-viewport";
 import { measureImage, pickImage } from "./pickers";
+import { t } from "../i18n";
 
 type Tool = "select" | "add" | "start";
 const START_ID = "__start";
@@ -70,7 +71,7 @@ export class GalaxyEditor extends DomApplication {
       ? structuredClone(map)
       : {
           id: foundry.utils.randomID(),
-          name: "Nouvelle carte",
+          name: t("Nouvelle carte"),
           background: null,
           defaultPosition: null,
           pois: [],
@@ -81,6 +82,10 @@ export class GalaxyEditor extends DomApplication {
 
   get mapId() {
     return this.#draft.id;
+  }
+
+  override get title() {
+    return t("Éditeur de carte galactique");
   }
 
   static override DEFAULT_OPTIONS = {
@@ -100,9 +105,9 @@ export class GalaxyEditor extends DomApplication {
       type: "text",
       name: "mapName",
       maxlength: LIMITS.nameMax,
-      "aria-label": "Nom de la carte"
+      "aria-label": t("Nom de la carte")
     });
-    const preview = iconButton("preview", "fa-solid fa-user", "Aperçu joueur", {
+    const preview = iconButton("preview", "fa-solid fa-user", t("Aperçu joueur"), {
       "aria-pressed": "false"
     });
     const toolbar = h(
@@ -110,15 +115,15 @@ export class GalaxyEditor extends DomApplication {
       { class: "ngn-toolbar" },
       h(
         "div",
-        { class: "ngn-toolbar__group", role: "toolbar", "aria-label": "Outils" },
-        ...TOOLS.map((t) => iconButton("tool", t.icon, t.label, { "data-tool": t.tool }))
+        { class: "ngn-toolbar__group", role: "toolbar", "aria-label": t("Outils") },
+        ...TOOLS.map((tl) => iconButton("tool", tl.icon, t(tl.label), { "data-tool": tl.tool }))
       ),
       h(
         "div",
         { class: "ngn-toolbar__group" },
-        iconButton("zoomOut", "fa-solid fa-minus", "Dézoomer"),
-        iconButton("zoomIn", "fa-solid fa-plus", "Zoomer"),
-        iconButton("fit", "fa-solid fa-expand", "Ajuster"),
+        iconButton("zoomOut", "fa-solid fa-minus", t("Dézoomer")),
+        iconButton("zoomIn", "fa-solid fa-plus", t("Zoomer")),
+        iconButton("fit", "fa-solid fa-expand", t("Ajuster")),
         preview
       )
     );
@@ -129,17 +134,19 @@ export class GalaxyEditor extends DomApplication {
       h(
         "section",
         { class: "ngn-card ngn-map-fields" },
-        h("label", { class: "ngn-field" }, "Nom de la carte", name),
-        button("background", "Choisir l'image de fond…", "fa-solid fa-image")
+        h("label", { class: "ngn-field" }, t("Nom de la carte"), name),
+        button("background", t("Choisir l'image de fond…"), "fa-solid fa-image")
       ),
       form
     );
-    const save = button("save", "Enregistrer", "fa-solid fa-floppy-disk", { class: "ngn-primary" });
+    const save = button("save", t("Enregistrer"), "fa-solid fa-floppy-disk", {
+      class: "ngn-primary"
+    });
     const footer = h(
       "footer",
       { class: "ngn-status" },
       h("span", { class: "ngn-muted ngn-editor__hint" }),
-      button("revert", "Annuler les modifications", "fa-solid fa-rotate-left"),
+      button("revert", t("Annuler les modifications"), "fa-solid fa-rotate-left"),
       save
     );
     content.append(
@@ -179,7 +186,7 @@ export class GalaxyEditor extends DomApplication {
     if (document.activeElement !== name) name.value = draft.name;
     save.disabled = !this.#dirty;
     if (this.window.title)
-      this.window.title.textContent = `Éditeur : ${draft.name || "sans nom"}${this.#dirty ? " •" : ""}`;
+      this.window.title.textContent = `${t("Éditeur : {name}", { name: draft.name || t("sans nom") })}${this.#dirty ? " •" : ""}`;
     preview.setAttribute("aria-pressed", String(this.#playerView));
     toolbar
       .querySelectorAll<HTMLElement>("[data-tool]")
@@ -187,12 +194,12 @@ export class GalaxyEditor extends DomApplication {
     const hint = this.element.querySelector(".ngn-editor__hint");
     if (hint)
       hint.textContent = !draft.background
-        ? "Choisissez d'abord une image de fond."
+        ? t("Choisissez d'abord une image de fond.")
         : this.#tool === "add"
-          ? "Cliquez sur la carte pour ajouter un lieu."
+          ? t("Cliquez sur la carte pour ajouter un lieu.")
           : this.#tool === "start"
-            ? "Cliquez sur la carte pour placer le point de départ proposé."
-            : "Glissez les lieux pour les déplacer. Glisser le fond déplace la vue.";
+            ? t("Cliquez sur la carte pour placer le point de départ proposé.")
+            : t("Glissez les lieux pour les déplacer. Glisser le fond déplace la vue.");
     viewport.setBackground(draft.background);
     const markers: MarkerSpec[] = draft.pois.flatMap((poi): MarkerSpec[] => {
       if (this.#playerView) {
@@ -204,7 +211,7 @@ export class GalaxyEditor extends DomApplication {
             point: poi.position,
             size: poi.markerSize,
             logo: poi.logo,
-            label: pub.discovery === "known" ? pub.name : UNKNOWN_PLACE,
+            label: pub.discovery === "known" ? pub.name : t(UNKNOWN_PLACE),
             kind: "poi",
             className: `is-${poi.discovery}`
           }
@@ -230,7 +237,7 @@ export class GalaxyEditor extends DomApplication {
         point: draft.defaultPosition,
         size: 28,
         logo: null,
-        label: "Point de départ proposé",
+        label: t("Point de départ proposé"),
         kind: "start",
         draggable: true
       });
@@ -249,7 +256,9 @@ export class GalaxyEditor extends DomApplication {
       form.replaceChildren(
         h("p", {
           class: "ngn-muted",
-          text: `${this.#draft.pois.length} lieu(x). Sélectionnez un lieu pour le modifier.`
+          text: t("{count} lieu(x). Sélectionnez un lieu pour le modifier.", {
+            count: this.#draft.pois.length
+          })
         })
       );
       return;
@@ -259,11 +268,11 @@ export class GalaxyEditor extends DomApplication {
       "select",
       { name: "logo" },
       ...POI_ICONS.map((i) =>
-        h("option", { value: i.key, text: i.label, selected: i.key === builtin })
+        h("option", { value: i.key, text: t(i.label), selected: i.key === builtin })
       ),
       h("option", {
         value: "__image",
-        text: poi.logo.kind === "image" ? "Image personnalisée" : "Image…",
+        text: poi.logo.kind === "image" ? t("Image personnalisée") : "Image…",
         selected: builtin === "__image"
       })
     );
@@ -271,25 +280,25 @@ export class GalaxyEditor extends DomApplication {
       "select",
       { name: "discovery" },
       ...DISCOVERIES.map((d) =>
-        h("option", { value: d.value, text: d.label, selected: d.value === poi.discovery })
+        h("option", { value: d.value, text: t(d.label), selected: d.value === poi.discovery })
       )
     );
     form.replaceChildren(
       h(
         "section",
         { class: "ngn-card ngn-poi" },
-        h("h3", { text: "Lieu" }),
+        h("h3", { text: t("Lieu") }),
         h(
           "label",
           { class: "ngn-field" },
-          "Nom",
+          t("Nom"),
           h("input", { type: "text", name: "name", value: poi.name, maxlength: LIMITS.nameMax })
         ),
         h(
           "div",
           { class: "ngn-row" },
-          h("label", { class: "ngn-field" }, "Logo", logo),
-          iconButton("poiLogoImage", "fa-solid fa-image", "Choisir une image de logo")
+          h("label", { class: "ngn-field" }, t("Logo"), logo),
+          iconButton("poiLogoImage", "fa-solid fa-image", t("Choisir une image de logo"))
         ),
         h(
           "label",
@@ -304,11 +313,11 @@ export class GalaxyEditor extends DomApplication {
             value: poi.markerSize
           })
         ),
-        h("label", { class: "ngn-field" }, "État de découverte", discovery),
+        h("label", { class: "ngn-field" }, t("État de découverte"), discovery),
         h(
           "label",
           { class: "ngn-field" },
-          "Description",
+          t("Description"),
           h("textarea", {
             name: "description",
             rows: 5,
@@ -321,17 +330,17 @@ export class GalaxyEditor extends DomApplication {
           { class: "ngn-row" },
           poi.illustration
             ? h("img", { class: "ngn-thumb", src: poi.illustration, alt: "" })
-            : h("span", { class: "ngn-muted", text: "Pas d'illustration" }),
-          iconButton("illustration", "fa-solid fa-image", "Choisir l'illustration"),
+            : h("span", { class: "ngn-muted", text: t("Pas d'illustration") }),
+          iconButton("illustration", "fa-solid fa-image", t("Choisir l'illustration")),
           poi.illustration
-            ? iconButton("clearIllustration", "fa-solid fa-xmark", "Retirer l'illustration")
+            ? iconButton("clearIllustration", "fa-solid fa-xmark", t("Retirer l'illustration"))
             : null
         ),
         h("p", {
           class: "ngn-muted",
           text: `Position : ${(poi.position.x * 100).toFixed(1)} %, ${(poi.position.y * 100).toFixed(1)} %`
         }),
-        iconButton("deletePoi", "fa-solid fa-trash", "Supprimer ce lieu", {
+        iconButton("deletePoi", "fa-solid fa-trash", t("Supprimer ce lieu"), {
           class: "ngn-icon-button ngn-danger-outline"
         })
       )
@@ -386,7 +395,7 @@ export class GalaxyEditor extends DomApplication {
     if (this.#tool === "add") {
       const poi: PointOfInterest = {
         id: foundry.utils.randomID(),
-        name: "Nouveau lieu",
+        name: t("Nouveau lieu"),
         logo: { kind: "builtin", key: DEFAULT_POI_ICON },
         markerSize: LIMITS.markerDefault,
         position: point,
@@ -465,7 +474,10 @@ export class GalaxyEditor extends DomApplication {
         if (poi) poi.illustration = null;
         return this.#touch();
       case "deletePoi":
-        if (poi && confirmTwice(target, `Confirmer la suppression de « ${poi.name} »`)) {
+        if (
+          poi &&
+          confirmTwice(target, t("Confirmer la suppression de « {name} »", { name: poi.name }))
+        ) {
           this.#draft.pois = this.#draft.pois.filter((p) => p.id !== poi.id);
           this.#selected = null;
           this.#touch();
@@ -501,7 +513,7 @@ export class GalaxyEditor extends DomApplication {
     const stored = this.ctx.state().maps.find(({ id }) => id === draft.id);
     this.#baseRevision = stored?.revision ?? this.#baseRevision;
     this.#dirty = false;
-    ui.notifications?.info(`Carte « ${draft.name} » enregistrée.`);
+    ui.notifications?.info(t("Carte « {name} » enregistrée.", { name: draft.name }));
     this.update(false);
     return true;
   }
@@ -510,10 +522,10 @@ export class GalaxyEditor extends DomApplication {
     if (this.#dirty && !this.#closing && !(options as { force?: boolean } | undefined)?.force) {
       this.#closing = true;
       const discard = await foundry.applications.api.DialogV2.confirm({
-        window: { title: "Modifications non enregistrées" },
-        content: "<p>Fermer l'éditeur et abandonner les modifications ?</p>",
-        yes: { label: "Abandonner" },
-        no: { label: "Continuer l'édition" },
+        window: { title: t("Modifications non enregistrées") },
+        content: t("<p>Fermer l'éditeur et abandonner les modifications ?</p>"),
+        yes: { label: t("Abandonner") },
+        no: { label: t("Continuer l'édition") },
         rejectClose: false
       });
       this.#closing = false;

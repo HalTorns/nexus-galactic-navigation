@@ -1,4 +1,5 @@
 import { emptyState, MODULE_ID, parseState, type PrivateState } from "../domain";
+import { N_, t } from "../i18n";
 
 const SETTING = "state";
 
@@ -50,7 +51,9 @@ export class StateStore {
       this.#error = error instanceof Error ? error.message : String(error);
       console.error(`${MODULE_ID} | État illisible, écritures suspendues`, error);
       if (game.user?.isGM)
-        ui.notifications?.error(`Navigation galactique : état illisible (${this.#error}).`);
+        ui.notifications?.error(
+          t("Navigation galactique : état illisible ({error}).", { error: String(this.#error) })
+        );
       return;
     }
     for (const listener of this.#listeners) listener(this.#state, previous);
@@ -65,7 +68,7 @@ export class StateStore {
   }
 
   async write(state: PrivateState): Promise<void> {
-    if (this.#error) throw new Error("État illisible : écriture suspendue.");
+    if (this.#error) throw new Error(N_("État illisible : écriture suspendue."));
     await game.settings?.set(
       MODULE_ID,
       SETTING,

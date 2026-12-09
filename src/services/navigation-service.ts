@@ -9,6 +9,8 @@ import {
   type Context
 } from "../domain";
 import type { StateStore } from "../foundry/store";
+import { travelMs } from "../ui/module-settings";
+import { N_ } from "../i18n";
 
 const CHANNEL = `module.${MODULE_ID}`;
 const TIMEOUT_MS = 10_000;
@@ -63,10 +65,10 @@ export class NavigationService {
     const requestId = foundry.utils.randomID();
     const failure = (error: string): Reply => ({ requestId, ok: false, error });
     const authority = game.users?.activeGM;
-    if (!authority) return Promise.resolve(failure("Aucun MJ connecté : action impossible."));
+    if (!authority) return Promise.resolve(failure(N_("Aucun MJ connecté : action impossible.")));
     if (authority.isSelf) return this.#enqueue(command, game.user!.id, requestId);
     return new Promise((resolve) => {
-      const timer = setTimeout(() => finish(failure("Le MJ ne répond pas.")), TIMEOUT_MS);
+      const timer = setTimeout(() => finish(failure(N_("Le MJ ne répond pas."))), TIMEOUT_MS);
       const finish = (reply: Reply) => {
         clearTimeout(timer);
         this.#pending.delete(requestId);
@@ -80,7 +82,7 @@ export class NavigationService {
           { recipients: [authority.id!] }
         );
       } catch {
-        finish(failure("Envoi impossible."));
+        finish(failure(N_("Envoi impossible.")));
       }
     });
   }
@@ -117,17 +119,17 @@ export class NavigationService {
     return result.catch((error: unknown) => ({
       requestId,
       ok: false,
-      error: error instanceof Error ? error.message : "Écriture impossible."
+      error: error instanceof Error ? error.message : N_("Écriture impossible.")
     }));
   }
 
   async #handle(raw: unknown, senderId: string, requestId: string): Promise<Reply> {
     const reply = (error?: string): Reply => ({ requestId, ok: !error, error });
-    if (!isActiveGM()) return reply("Le MJ actif a changé : réessayez.");
+    if (!isActiveGM()) return reply(N_("Le MJ actif a changé : réessayez."));
     const sender = game.users?.get(senderId);
-    if (!sender?.active) return reply("Émetteur inconnu.");
+    if (!sender?.active) return reply(N_("Émetteur inconnu."));
     const key = `${senderId}:${requestId}`;
-    if (this.#seen.includes(key)) return reply("Requête déjà traitée.");
+    if (this.#seen.includes(key)) return reply(N_("Requête déjà traitée."));
     this.#seen.push(key);
     if (this.#seen.length > DEDUP_MAX) this.#seen.shift();
     let command: Command;
@@ -136,24 +138,25 @@ export class NavigationService {
     } catch (error) {
       return reply(
         error instanceof ValidationError
-          ? `Requête invalide (${error.message}).`
-          : "Requête invalide."
+          ? `${N_("Requête invalide")} (${error.message}).`
+          : N_("Requête invalide.")
       );
     }
     if (command.action === "finalize" && senderId !== game.user?.id)
-      return reply("Action réservée à l'autorité.");
+      return reply(N_("Action réservée à l'autorité."));
     const ctx: Context = {
       userId: senderId,
       isGM: sender.isGM,
       now: serverNow(),
       random: randomUnit,
-      newId: () => foundry.utils.randomID()
+      newId: () => foundry.utils.randomID(),
+      travelMs: travelMs()
     };
     const result = applyCommand(this.store.state, command, ctx);
     if (!result.ok) return reply(result.error);
     await this.store.write(result.state);
     if (result.event?.kind === "refused")
-      this.#notify(result.event.requesterId, "Le MJ a refusé la demande de voyage.");
+      this.#notify(result.event.requesterId, N_("Le MJ a refusé la demande de voyage."));
     return reply();
   }
 
