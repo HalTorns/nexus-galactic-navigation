@@ -50,3 +50,14 @@ Preuve avant commit : `npm run typecheck && npm run lint && npm run format:check
 - Le dédoublonnage des intentions est en mémoire : il est perdu lors d'un changement de MJ actif
   (un rejeu reste bloqué par l'état du voyage).
 - Sans MJ connecté, la carte reste consultable mais aucune demande n'est possible.
+
+## Installation dans Foundry (lien de manifeste)
+
+Dans Foundry VTT : **Add-on Modules › Install Module**, coller dans « Manifest URL » :
+
+```text
+https://github.com/HalTorns/nexus-galactic-navigation/releases/latest/download/module.json
+```
+
+Publier une version : mettre à jour `version` dans `public/module.json`, puis créer une release GitHub
+avec le tag `v<version>`. Le workflow `Release` construit le zip et attache `module.json` et le zip à la release.
