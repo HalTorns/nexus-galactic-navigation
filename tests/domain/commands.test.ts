@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyCommand,
+  easeInOutSine,
   emptyState,
   invariantViolations,
   parseCommand,
@@ -210,7 +211,7 @@ describe("voyages", () => {
     const travel = travelling.travel!;
     expect(travel.outcome).toBe("interrupted");
     expect(travel.stopFraction).toBeCloseTo(0.5);
-    expect(travel.finishAt).toBe(travel.startedAt + 1500);
+    expect(travel.finishAt).toBeCloseTo(travel.startedAt + 1500);
     const done = ok(travelling, { action: "finalize", travelId: travel.id }, context({ now: 2e6 }));
     expect(done.position!.point.x).toBeCloseTo(0.45);
     const again = ok(done, depart(5));
@@ -229,6 +230,17 @@ describe("voyages", () => {
       context({ now: 1_000 })
     );
     expect(done.phase).toBe("idle");
+  });
+
+  it("une interruption finit quand la courbe d'accélération atteint le point d'arrêt", () => {
+    // random 0.1 : interrompu (N3), arrêt à 0.1 + 0.1 × 0.8 = 18 % du trajet.
+    const ctx = context({ random: () => 0.1 });
+    const travel = ok(publishedState(), depart(3), ctx).travel!;
+    expect(travel.outcome).toBe("interrupted");
+    expect(travel.stopFraction).toBeCloseTo(0.18);
+    const t = (travel.finishAt - travel.startedAt) / travel.durationMs;
+    expect(easeInOutSine(t)).toBeCloseTo(travel.stopFraction, 12);
+    expect(t).toBeGreaterThan(travel.stopFraction);
   });
 
   it("le niveau n'est visible que si le MJ le demande", () => {

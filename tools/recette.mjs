@@ -148,6 +148,66 @@ const rawCommand = (page, command) =>
     { channel: CHANNEL, command }
   );
 
+/** Échantillonne toutes les 50 ms la position affichée du vaisseau pendant un voyage. */
+const sampleShip = (page) =>
+  page.evaluate(
+    (mod) =>
+      new Promise((resolve) => {
+        const out = [];
+        let t0 = null;
+        const timer = setInterval(() => {
+          const s = game.settings.get(mod, "state");
+          const root = document.querySelector("#ngn-navigator");
+          const el = root?.querySelector('[data-marker-id="__ship"]');
+          const img = root?.querySelector(".ngn-stage__image");
+          if (s.phase === "travelling" && t0 === null) t0 = performance.now();
+          if (t0 !== null && el && img) {
+            const [x, y] = el.style.transform.match(/-?[\d.]+/g).map(Number);
+            const layer = el.parentElement.getBoundingClientRect();
+            const r = img.getBoundingClientRect();
+            out.push({
+              t: Math.round(performance.now() - t0),
+              x: (layer.left + x - r.left) / r.width,
+              y: (layer.top + y - r.top) / r.height,
+              phase: s.phase,
+              impact: el.classList.contains("is-impact")
+            });
+          }
+          if (t0 !== null && s.phase === "idle") {
+            clearInterval(timer);
+            resolve(out);
+          }
+        }, 50);
+        setTimeout(() => {
+          clearInterval(timer);
+          resolve(out);
+        }, 15000);
+      }),
+    MOD
+  );
+
+/** Glissement continu : avance sans recul, passe par le milieu, aucun saut à la finalisation. */
+function checkGlide(samples, origin, final, label) {
+  const moving = samples.filter((s) => s.phase === "travelling");
+  const d = (p) => Math.hypot(p.x - origin.x, p.y - origin.y);
+  const total = d(final);
+  const distinct = new Set(moving.map((s) => `${s.x.toFixed(4)},${s.y.toFixed(4)}`)).size;
+  // Une interruption précoce dure moins de 1 s : exigence proportionnelle aux échantillons.
+  assert.ok(
+    distinct >= 8 && distinct >= 0.4 * moving.length,
+    `${label} : ${distinct} positions distinctes sur ${moving.length} échantillons`
+  );
+  for (let i = 1; i < moving.length; i++)
+    assert.ok(d(moving[i]) >= d(moving[i - 1]) - 1e-4, `${label} : recul à ${moving[i].t} ms`);
+  const middle = moving.filter((s) => d(s) > 0.2 * total && d(s) < 0.8 * total).length;
+  assert.ok(middle >= 3, `${label} : ${middle} échantillons en milieu de trajet`);
+  // Écart entre la dernière image animée et la position officielle. Sur ce banc (3 clients sur
+  // une machine), des images sautées juste avant la finalisation donnent jusqu’à ~3 % ; au-delà, c’est un saut.
+  const gap = Math.hypot(moving.at(-1).x - final.x, moving.at(-1).y - final.y);
+  assert.ok(gap < 0.04, `${label} : saut de ${gap.toFixed(4)} à la finalisation`);
+  return `${label} ${distinct} positions, écart final ${(gap * 100).toFixed(2)} %`;
+}
+
 async function closeNav(page) {
   await page.evaluate(() => foundry.applications.instances.get("ngn-navigator")?.close());
   await nav(page).waitFor({ state: "detached" });
@@ -347,6 +407,10 @@ await step(
     const approve = nav(gm).locator("[data-action=approve]");
     await approve.waitFor();
     await nav(gm).locator("select[name=approve-danger]").selectOption("0");
+    // Joueur2 a « réduire les animations » (Windows : effets d'animation désactivés).
+    await p2.emulateMedia({ reducedMotion: "reduce" });
+    const origin = (await state(gm)).position.point;
+    const samples = all.map(sampleShip);
     // Chaque client note l'heure serveur à laquelle il voit le départ puis l'arrivée.
     const timings = all.map((page) =>
       page.evaluate(
@@ -368,6 +432,8 @@ await step(
     await approve.click();
     await waitState(gm, (s) => s.phase === "travelling");
     for (const page of players) await nav(page).waitFor({ timeout: 3000 });
+    await p1.waitForTimeout(1300);
+    await capture(p1, nav(p1), "voyage-en-cours.png");
     const durations = await Promise.all(timings);
     for (const d of durations) assert.ok(d >= 2950 && d < 4000, `durée ${d} ms`);
     const target = (await state(gm)).maps[0].pois.find((p) => p.id === ids.known).position;
@@ -377,6 +443,10 @@ await step(
     assert.deepEqual(positions[0].point, target);
     for (const page of all)
       assert.ok(near(await shown(nav(page), "__ship"), target), "marqueur du vaisseau");
+    const glides = (await Promise.all(samples)).map((list, i) =>
+      checkGlide(list, origin, target, ["MJ", "J1", "J2 (animations réduites)"][i])
+    );
+    results.push(`     glissement N0 : ${glides.join(" ; ")}`);
     results.push(`     durée N0 (heure serveur, MJ/J1/J2) : ${durations.join(" / ")} ms`);
   }
 );
@@ -386,7 +456,13 @@ await step("Départ direct MJ N5 : arrêt intermédiaire, alerte chez tous", asy
   const root = nav(gm);
   await clickMap(root, FREE_AT);
   await root.locator("select[name=depart-danger]").selectOption("5");
+  const samples = [gm, p1].map(sampleShip);
   await root.locator("[data-action=depart]").click();
+  // Onde rouge à l'arrêt, avant l'alerte.
+  await gm
+    .locator('#ngn-navigator [data-marker-id="__ship"].is-impact')
+    .waitFor({ timeout: 10000 });
+  await capture(gm, nav(gm), "voyage-impact.png");
   // Joueur2 ferme la carte pendant le trajet : OK sur l'alerte doit la rouvrir (AC36).
   await nav(p2).waitFor();
   await closeNav(p2);
@@ -407,6 +483,13 @@ await step("Départ direct MJ N5 : arrêt intermédiaire, alerte chez tous", asy
     await page.locator(".ngn-alert").waitFor({ state: "detached" });
     assert.ok(near(await shown(nav(page), "__ship"), p), "marqueur du vaisseau après arrêt");
   }
+  const lists = await Promise.all(samples);
+  const glides = lists.map((list, i) => checkGlide(list, origin, p, ["MJ", "J1"][i]));
+  assert.ok(
+    lists.every((list) => list.some((sample) => sample.impact)),
+    "onde d’impact absente à l’arrêt"
+  );
+  results.push(`     glissement N5 : ${glides.join(" ; ")}`);
   results.push(`     arrêt N5 à ${(t * 100).toFixed(1)} % du trajet`);
 });
 

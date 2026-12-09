@@ -1,7 +1,8 @@
 import { clampPoint, type Logo, type MapBackground, type Point } from "../domain";
 import { h, logoElement, shipIconOffset } from "./dom";
 
-export const ZOOM_MIN = 0.5;
+/** Zoom minimal = ajustement « contain » : toute l'image visible, jamais plus petite. */
+export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 5;
 const DRAG_THRESHOLD = 4;
 const KEY_PAN = 60;
@@ -37,6 +38,8 @@ interface Marker {
   el: HTMLButtonElement;
   spec: MarkerSpec;
   key: string;
+  /** Angle appliqué (non normalisé) : la transition CSS tourne par le plus court chemin. */
+  angle?: number;
 }
 
 type Gesture =
@@ -179,6 +182,11 @@ export class MapViewport {
     this.#place(marker);
   }
 
+  /** Classe d'état sur un marqueur (animation du vaisseau) sans le recréer. */
+  toggleMarkerClass(id: string, className: string, on: boolean): void {
+    this.#markers.get(id)?.el.classList.toggle(className, on);
+  }
+
   setLines(lines: Line[]): void {
     this.#lines = lines;
     this.#drawLines();
@@ -196,6 +204,7 @@ export class MapViewport {
         "data-marker-id": spec.id,
         "aria-label": spec.label
       },
+      spec.kind === "ship" ? h("span", { class: "ngn-marker__trail" }) : null,
       h("span", { class: "ngn-marker__glyph" }, glyph),
       h("span", { class: "ngn-marker__label", text: spec.label })
     );
@@ -208,7 +217,13 @@ export class MapViewport {
     if (marker.spec.kind !== "ship") return;
     const glyph = marker.el.querySelector<HTMLElement>(".ngn-marker__glyph");
     const offset = marker.spec.logo ? shipIconOffset(marker.spec.logo) : 0;
-    if (glyph) glyph.style.transform = `rotate(${(marker.spec.rotation ?? 0) + offset}deg)`;
+    const heading = marker.spec.rotation ?? 0;
+    const target = heading + offset;
+    const previous = marker.angle ?? target;
+    const angle = previous + ((((target - previous) % 360) + 540) % 360) - 180;
+    marker.angle = angle;
+    marker.el.style.setProperty("--ngn-heading", `${heading}deg`);
+    if (glyph) glyph.style.transform = `rotate(${angle}deg)`;
   }
 
   // ---- caméra ---------------------------------------------------------------------------
@@ -278,25 +293,22 @@ export class MapViewport {
     const bg = this.#bg;
     if (!bg || !this.#vw || !this.#vh) return;
     if (!this.#fitted || !oldW || !oldH) return this.fit();
-    // Conserver l'échelle absolue et le point central de la vue.
+    // Conserver l'échelle absolue et l'ancrage haut-gauche : la carte ne glisse pas sous le pointeur.
     const scale = this.scale;
-    const cx = (oldW / 2 - this.#tx) / scale;
-    const cy = (oldH / 2 - this.#ty) / scale;
     this.#fit = Math.min(this.#vw / bg.width, this.#vh / bg.height);
     this.#zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale / this.#fit));
-    this.#tx = this.#vw / 2 - cx * this.scale;
-    this.#ty = this.#vh / 2 - cy * this.scale;
     this.#layout();
   }
 
   #clampPan(): void {
     const bg = this.#bg;
     if (!bg) return;
-    // L'image couvre toujours le centre de la vue : impossible de la perdre.
-    const w = bg.width * this.scale;
-    const hgt = bg.height * this.scale;
-    this.#tx = Math.min(this.#vw / 2, Math.max(this.#vw / 2 - w, this.#tx));
-    this.#ty = Math.min(this.#vh / 2, Math.max(this.#vh / 2 - hgt, this.#ty));
+    // Carte fixée au cadre : plus petite que la vue sur un axe, elle y reste centrée ; sinon ses
+    // bords ne rentrent jamais dans le cadre (pas de vide au glisser).
+    const axis = (t: number, size: number, view: number) =>
+      size <= view ? (view - size) / 2 : Math.min(0, Math.max(view - size, t));
+    this.#tx = axis(this.#tx, bg.width * this.scale, this.#vw);
+    this.#ty = axis(this.#ty, bg.height * this.scale, this.#vh);
   }
 
   #layout(): void {
@@ -312,19 +324,23 @@ export class MapViewport {
   }
 
   #drawLines(): void {
-    this.#svg.replaceChildren(
-      ...this.#lines.map((line) => {
-        const a = this.toScreen(line.from);
-        const b = this.toScreen(line.to);
-        const el = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        el.setAttribute("x1", String(a.x));
-        el.setAttribute("y1", String(a.y));
-        el.setAttribute("x2", String(b.x));
-        el.setAttribute("y2", String(b.y));
-        el.setAttribute("class", line.className);
-        return el;
-      })
-    );
+    // Éléments réutilisés : redessinés à chaque image pendant un voyage sans relancer leurs animations CSS.
+    const existing = [...this.#svg.children];
+    existing.slice(this.#lines.length).forEach((el) => el.remove());
+    this.#lines.forEach((line, index) => {
+      let el = existing[index];
+      if (!el) {
+        el = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        this.#svg.append(el);
+      }
+      const a = this.toScreen(line.from);
+      const b = this.toScreen(line.to);
+      el.setAttribute("x1", String(a.x));
+      el.setAttribute("y1", String(a.y));
+      el.setAttribute("x2", String(b.x));
+      el.setAttribute("y2", String(b.y));
+      if (el.getAttribute("class") !== line.className) el.setAttribute("class", line.className);
+    });
   }
 
   // ---- interactions ---------------------------------------------------------------------
