@@ -303,7 +303,7 @@ export class GalaxyEditor extends DomApplication {
         h(
           "label",
           { class: "ngn-field" },
-          `Taille (${LIMITS.markerMin}–${LIMITS.markerMax} px)`,
+          t("Taille ({min}–{max} px)", { min: LIMITS.markerMin, max: LIMITS.markerMax }),
           h("input", {
             type: "range",
             name: "markerSize",
@@ -338,7 +338,10 @@ export class GalaxyEditor extends DomApplication {
         ),
         h("p", {
           class: "ngn-muted",
-          text: `Position : ${(poi.position.x * 100).toFixed(1)} %, ${(poi.position.y * 100).toFixed(1)} %`
+          text: t("Position : {x} %, {y} %", {
+            x: (poi.position.x * 100).toFixed(1),
+            y: (poi.position.y * 100).toFixed(1)
+          })
         }),
         iconButton("deletePoi", "fa-solid fa-trash", t("Supprimer ce lieu"), {
           class: "ngn-icon-button ngn-danger-outline"

@@ -21,7 +21,7 @@ import {
 import { GalaxyManager } from "./ui/manager";
 import { GalaxyNavigator } from "./ui/navigator";
 import { ShipPlacement } from "./ui/placement";
-import { registerLanguageSetting, t } from "./i18n";
+import { initLanguage, registerLanguageSetting, t, tr } from "./i18n";
 
 const store = new StateStore();
 const service = new NavigationService(store);
@@ -55,7 +55,7 @@ const ctx: NavContext = {
   state: () => store.state,
   async run(command: Command) {
     const reply = await service.execute(command);
-    if (!reply.ok) ui.notifications?.warn(reply.error ? t(reply.error) : t("Action refusée."));
+    if (!reply.ok) ui.notifications?.warn(reply.error ? tr(reply.error) : t("Action refusée."));
     return reply.ok;
   },
   openNavigator() {
@@ -146,6 +146,8 @@ function onStateChange(state: PrivateState, previous: PrivateState) {
   }
 }
 
+Hooks.once("i18nInit", initLanguage);
+
 Hooks.once("init", () => {
   registerLanguageSetting();
   registerFabSettings(refreshFloatingButton, resetFloatingButton);
@@ -172,7 +174,7 @@ async function postTravelChat(event: TravelEvent, ship: string) {
   if (!chatMessagesEnabled() || game.users?.activeGM?.id !== game.user?.id) return;
   await ChatMessage.create({
     content: travelChatHtml(event, ship),
-    speaker: { alias: t("Navigation galactique") },
+    speaker: { alias: "Nexus Galactic Navigation" },
     flags: { [MODULE_ID]: { event, ship } }
   } as never).catch(notifyError);
 }
@@ -180,6 +182,7 @@ async function postTravelChat(event: TravelEvent, ship: string) {
 Hooks.on("renderChatMessageHTML", (message: ChatMessage.Implementation, html: HTMLElement) => {
   const flag = (message.flags as Record<string, { event?: TravelEvent; ship?: string }>)[MODULE_ID];
   const box = html.querySelector(".ngn-chat");
+  if (!message.author?.isGM) return; // un joueur pourrait poser ces drapeaux
   if (box && (flag?.event === "arrived" || flag?.event === "interrupted"))
     box.outerHTML = travelChatHtml(flag.event, flag.ship ?? "");
 });

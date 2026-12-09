@@ -20,20 +20,21 @@ export function resolveLang(choice: unknown, foundryLang: string | undefined): L
 }
 
 let cached: Lang | null = null;
+/** Vrai après le hook « i18nInit » : la langue de Foundry est alors connue. */
+let ready = false;
 export function currentLang(): Lang {
   if (cached) return cached;
-  if (typeof game === "undefined") return "fr";
+  // Avant i18nInit (enregistrement des réglages) : textes source en français, retraduits ensuite.
+  if (typeof game === "undefined" || !ready) return "fr";
   let choice: unknown;
   try {
     choice = game.settings?.get(MODULE as never, "language" as never);
   } catch {
-    choice = undefined; // réglage pas encore enregistré : ne pas mémoriser
+    choice = "auto";
   }
-  const lang = resolveLang(choice, game.i18n?.lang);
-  if (choice !== undefined && game.i18n?.lang) cached = lang;
-  return lang;
+  cached = resolveLang(choice, game.i18n?.lang);
+  return cached;
 }
-/** Tests uniquement. */
 export const setLang = (lang: Lang | null) => (cached = lang);
 
 export function registerLanguageSetting() {
@@ -55,11 +56,60 @@ export function registerLanguageSetting() {
   );
 }
 
+type SettingLabels = {
+  namespace?: string;
+  name?: unknown;
+  hint?: unknown;
+  label?: unknown;
+  choices?: unknown;
+};
+
+/**
+ * Hook « i18nInit » : la langue est connue ; les libellés des réglages (enregistrés en français
+ * pendant « init ») sont traduits dans la langue choisie.
+ */
+export function initLanguage() {
+  ready = true;
+  cached = null;
+  const tr = (value: unknown) => (typeof value === "string" ? t(value) : value);
+  const all = game.settings as unknown as {
+    settings?: Map<string, SettingLabels>;
+    menus?: Map<string, SettingLabels>;
+  };
+  for (const map of [all.settings, all.menus]) {
+    for (const [id, config] of map ?? []) {
+      if (!id.startsWith(`${MODULE}.`)) continue;
+      config.name = tr(config.name);
+      config.hint = tr(config.hint);
+      config.label = tr(config.label);
+      if (config.choices && typeof config.choices === "object")
+        config.choices = Object.fromEntries(
+          Object.entries(config.choices).map(([key, value]) => [key, tr(value)])
+        );
+    }
+  }
+}
+
 const format = (text: string, data?: Record<string, string | number>) =>
   data ? text.replace(/\{(\w+)\}/g, (all, name: string) => String(data[name] ?? all)) : text;
 
 /** Marque un texte traduit plus tard, à l’affichage (messages passés par le réseau). */
 export const N_ = (french: string): string => french;
+
+/**
+ * Message (erreur du domaine, réponse du MJ) : traduction exacte, sinon phrase par phrase
+ * (« A. B. » → « A’. B’. »), sinon le texte tel quel.
+ */
+export function tr(message: string): string {
+  if (currentLang() === "fr") return message;
+  if (STRINGS[message]) return STRINGS[message];
+  const one = (part: string) => {
+    const bare = part.replace(/\.$/, "");
+    return STRINGS[part] ?? (STRINGS[bare] ? `${STRINGS[bare]}.` : part);
+  };
+  const parts = message.split(/(?<=\.) /);
+  return parts.length > 1 ? parts.map(one).join(" ") : message;
+}
 
 /** Texte français → langue choisie. */
 export const t = (french: string, data?: Record<string, string | number>): string =>

@@ -10,7 +10,7 @@ import {
 } from "../domain";
 import type { StateStore } from "../foundry/store";
 import { travelMs } from "../ui/module-settings";
-import { N_ } from "../i18n";
+import { N_, tr } from "../i18n";
 
 const CHANNEL = `module.${MODULE_ID}`;
 const TIMEOUT_MS = 10_000;
@@ -102,7 +102,7 @@ export class NavigationService {
       return;
     }
     if (raw.type === "notice" && typeof raw.message === "string") {
-      if (senderId === game.users?.activeGM?.id) ui.notifications?.info(raw.message);
+      if (senderId === game.users?.activeGM?.id) ui.notifications?.info(tr(raw.message));
       return;
     }
     // requestId borné (isId) : il est conservé dans la mémoire de dédoublonnage de l'autorité.
@@ -161,7 +161,7 @@ export class NavigationService {
   }
 
   #notify(userId: string, message: string): void {
-    if (userId === game.user?.id) ui.notifications?.info(message);
+    if (userId === game.user?.id) ui.notifications?.info(tr(message));
     else game.socket?.emit(CHANNEL, { type: "notice", message }, { recipients: [userId] });
   }
 

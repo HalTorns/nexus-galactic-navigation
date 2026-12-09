@@ -128,7 +128,7 @@ export class GalaxyNavigator extends DomApplication {
         { class: "ngn-toolbar__group" },
         iconButton("center", "fa-solid fa-crosshairs", t("Centrer sur le vaisseau (C)")),
         iconButton("zoomOut", "fa-solid fa-minus", t("Dézoomer (−)")),
-        iconButton("zoomIn", "fa-solid fa-plus", "Zoomer (+)"),
+        iconButton("zoomIn", "fa-solid fa-plus", t("Zoomer (+)")),
         iconButton("fit", "fa-solid fa-expand", t("Ajuster à la fenêtre (0)"))
       ),
       gmTools

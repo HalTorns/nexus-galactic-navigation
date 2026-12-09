@@ -187,5 +187,13 @@
   "Cette demande n'est plus d'actualité.": "This request is no longer current.",
   "Seul le demandeur ou le MJ peut annuler.": "Only the requester or the GM can cancel.",
   "La carte a changé : vérifiez la destination puis réessayez.": "The map changed: check the destination and try again.",
-  "Voyage déjà terminé.": "Journey already finished."
+  "Voyage déjà terminé.": "Journey already finished.",
+  "Zoomer (+)": "Zoom in (+)",
+  "Taille ({min}–{max} px)": "Size ({min}–{max} px)",
+  "Position : {x} %, {y} %": "Position: {x} %, {y} %",
+  "{count} lieux": "{count} places",
+  "{count} lieu": "{count} place",
+  "(copie)": "(copy)",
+  "Image…": "Image…",
+  "Œil": "Eye"
 }

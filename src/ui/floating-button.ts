@@ -44,13 +44,14 @@ export function refreshFloatingButton() {
 }
 
 /** « Réinitialiser la position » : oublie la position mémorisée et replace le bouton. */
-export function resetFloatingButton() {
+export async function resetFloatingButton(): Promise<void> {
   const userId = game.user?.id;
   if (userId && game.settings) {
     const positions = { ...game.settings.get(MODULE_ID, SETTING) };
     delete positions[userId];
-    void game.settings.set(MODULE_ID, SETTING, positions).then(refreshFloatingButton, notifyError);
-  } else refreshFloatingButton();
+    await game.settings.set(MODULE_ID, SETTING, positions);
+  }
+  refreshFloatingButton();
 }
 
 /** Bouton flottant déplaçable (même principe que Ship Command), position mémorisée par client. */

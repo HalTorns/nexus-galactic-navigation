@@ -8,7 +8,7 @@ const MODULE = "nexus-galactic-navigation";
 export const FAB_SIZES = { small: 48, medium: 64, large: 80 } as const;
 export type FabSize = keyof typeof FAB_SIZES;
 
-export function registerFabSettings(onChange: () => void, onReset: () => void) {
+export function registerFabSettings(onChange: () => void, onReset: () => Promise<void>) {
   const settings = game.settings;
   if (!settings) return;
   settings.register(
@@ -43,7 +43,7 @@ export function registerFabSettings(onChange: () => void, onReset: () => void) {
   );
   class ResetFabPosition extends foundry.applications.api.ApplicationV2 {
     override async render(): Promise<this> {
-      onReset();
+      await onReset(); // le message n'apparaît qu'une fois la position effacée
       ui.notifications?.info(t("Position du bouton flottant réinitialisée."));
       return this;
     }

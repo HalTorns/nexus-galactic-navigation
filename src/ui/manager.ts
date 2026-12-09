@@ -45,7 +45,7 @@ export class GalaxyManager extends DomApplication {
       "select",
       { name: "shipIcon", "aria-label": t("Logo du vaisseau") },
       ...SHIP_ICONS.map((i) => h("option", { value: i.key, text: t(i.label) })),
-      h("option", { value: "__image", text: "Image…" })
+      h("option", { value: "__image", text: t("Image…") })
     );
     const shipPreview = h("span", { class: "ngn-ship-preview" });
     const lock = button("lock", t("Verrouiller"), "fa-solid fa-lock-open");
@@ -122,7 +122,10 @@ export class GalaxyManager extends DomApplication {
             active ? h("span", { class: "ngn-badge is-known", text: t("Publiée") }) : null,
             h("span", {
               class: "ngn-muted",
-              text: `${map.pois.length} lieu${map.pois.length > 1 ? "x" : ""}`
+              text:
+                map.pois.length > 1
+                  ? t("{count} lieux", { count: map.pois.length })
+                  : t("{count} lieu", { count: map.pois.length })
             })
           ),
           h(
@@ -204,7 +207,7 @@ export class GalaxyManager extends DomApplication {
           await this.ctx.run({
             action: "duplicateMap",
             mapId: map.id,
-            name: `${map.name} (copie)`.slice(0, 120)
+            name: `${map.name} ${t("(copie)")}`.slice(0, 120)
           });
         return;
       case "delete":
