@@ -1,0 +1,49 @@
+name: Release
+
+# Publie le paquet Foundry installable par lien de manifeste.
+# Créer une release GitHub avec le tag v<version> (version de public/module.json) :
+# ce workflow construit le zip et attache module.json + nexus-galactic-navigation.zip à la release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag de la release existante (ex. v1.0.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Vérifier que le tag correspond à la version
+        run: |
+          version=$(jq -r .version public/module.json)
+          if [ "v$version" != "$TAG" ]; then
+            echo "Le tag $TAG ne correspond pas à la version $version de public/module.json" >&2
+            exit 1
+          fi
+      - run: npm run package
+      - name: Préparer les fichiers de la release
+        run: |
+          mkdir -p release
+          cp build/*.zip release/nexus-galactic-navigation.zip
+          jq --arg d "https://github.com/${{ github.repository }}/releases/download/$TAG/nexus-galactic-navigation.zip" \
+            '.download = $d' dist/module.json > release/module.json
+      - name: Attacher à la release
+        run: gh release upload "$TAG" release/module.json release/nexus-galactic-navigation.zip --clobber
