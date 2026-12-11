@@ -5,14 +5,23 @@ import { NavigationService } from "./services/navigation-service";
 import type { NavContext } from "./ui/context";
 import { notifyError } from "./ui/dom";
 import { GalaxyEditor } from "./ui/editor";
+import { registerFabSettings } from "./ui/fab-settings";
 import {
   mountFloatingButton,
+  refreshFloatingButton,
   registerButtonPosition,
+  resetFloatingButton,
   type ButtonState
 } from "./ui/floating-button";
+import {
+  applyReducedMotion,
+  chatMessagesEnabled,
+  registerModuleSettings
+} from "./ui/module-settings";
 import { GalaxyManager } from "./ui/manager";
 import { GalaxyNavigator } from "./ui/navigator";
 import { ShipPlacement } from "./ui/placement";
+import { initLanguage, registerLanguageSetting, t, tr } from "./i18n";
 
 const store = new StateStore();
 const service = new NavigationService(store);
@@ -26,8 +35,8 @@ const alerted = new Set<string>();
 let updateButton: ((state: ButtonState) => void) | null = null;
 
 function playerBlocker(state: PrivateState): string | null {
-  if (!state.activeMapId) return "aucune carte publiée";
-  if (state.locked) return "navigation verrouillée";
+  if (!state.activeMapId) return t("aucune carte publiée");
+  if (state.locked) return t("navigation verrouillée");
   return null;
 }
 
@@ -46,13 +55,16 @@ const ctx: NavContext = {
   state: () => store.state,
   async run(command: Command) {
     const reply = await service.execute(command);
-    if (!reply.ok) ui.notifications?.warn(reply.error ?? "Action refusée.");
+    if (!reply.ok) ui.notifications?.warn(reply.error ? tr(reply.error) : t("Action refusée."));
     return reply.ok;
   },
   openNavigator() {
     if (!isGM()) {
       const blocked = playerBlocker(store.state);
-      if (blocked) return void ui.notifications?.info(`Navigation galactique : ${blocked}.`);
+      if (blocked)
+        return void ui.notifications?.info(
+          t("Navigation galactique : {reason}.", { reason: blocked })
+        );
     } else if (!store.state.activeMapId) return ctx.openManager();
     navigator ??= new GalaxyNavigator(ctx);
     show(navigator);
@@ -90,10 +102,9 @@ async function showInterruption(travelId: string) {
   if (alerted.has(travelId)) return;
   alerted.add(travelId);
   await foundry.applications.api.DialogV2.prompt({
-    window: { title: "Voyage interrompu !", icon: "fa-solid fa-triangle-exclamation" },
+    window: { title: t("Voyage interrompu !"), icon: "fa-solid fa-triangle-exclamation" },
     classes: ["ngn", "ngn-alert"],
-    content:
-      '<div class="ngn-alert__body"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>Voyage interrompu !</p></div>',
+    content: `<div class="ngn-alert__body"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>${t("Voyage interrompu !")}</p></div>`,
     ok: { label: "OK", icon: "fa-solid fa-check" },
     rejectClose: false
   } as never);
@@ -123,22 +134,61 @@ function onStateChange(state: PrivateState, previous: PrivateState) {
     if (gm || !state.locked) ctx.openNavigator();
   }
   const ended = previous.travel;
-  if (ended && state.travel?.id !== ended.id && ended.outcome === "interrupted")
-    void showInterruption(ended.id);
+  if (ended && state.travel?.id !== ended.id) {
+    if (ended.outcome === "interrupted") void showInterruption(ended.id);
+    void postTravelChat(ended.outcome, state.ship.name);
+  }
 
   if (gm && state.pending && state.pending.id !== previous.pending?.id) {
-    const who = game.users?.get(state.pending.requesterId)?.name ?? "Un joueur";
-    ui.notifications?.info(`Navigation galactique : ${who} demande un voyage.`);
+    const who = game.users?.get(state.pending.requesterId)?.name ?? t("Un joueur");
+    ui.notifications?.info(t("Navigation galactique : {who} demande un voyage.", { who }));
     ctx.openNavigator();
   }
 }
 
+Hooks.once("i18nInit", initLanguage);
+
 Hooks.once("init", () => {
+  registerLanguageSetting();
+  registerFabSettings(refreshFloatingButton, resetFloatingButton);
+  registerModuleSettings();
   store.register();
   registerButtonPosition();
 });
 
+type TravelEvent = "arrived" | "interrupted";
+const travelChatHtml = (event: TravelEvent, ship: string) => {
+  const text =
+    event === "arrived"
+      ? t("Le vaisseau {ship} est arrivé à destination.", { ship })
+      : t("Le vaisseau {ship} : voyage interrompu !", { ship });
+  const div = document.createElement("div");
+  div.textContent = text;
+  return `<div class="ngn-chat ngn-chat--${event}"><i class="fa-solid ${
+    event === "arrived" ? "fa-satellite" : "fa-triangle-exclamation"
+  }" aria-hidden="true"></i> ${div.innerHTML}</div>`;
+};
+
+/** G2 : message de chat (MJ actif seulement), réécrit dans la langue de chaque lecteur. */
+async function postTravelChat(event: TravelEvent, ship: string) {
+  if (!chatMessagesEnabled() || game.users?.activeGM?.id !== game.user?.id) return;
+  await ChatMessage.create({
+    content: travelChatHtml(event, ship),
+    speaker: { alias: "Nexus Galactic Navigation" },
+    flags: { [MODULE_ID]: { event, ship } }
+  } as never).catch(notifyError);
+}
+
+Hooks.on("renderChatMessageHTML", (message: ChatMessage.Implementation, html: HTMLElement) => {
+  const flag = (message.flags as Record<string, { event?: TravelEvent; ship?: string }>)[MODULE_ID];
+  const box = html.querySelector(".ngn-chat");
+  if (!message.author?.isGM) return; // un joueur pourrait poser ces drapeaux
+  if (box && (flag?.event === "arrived" || flag?.event === "interrupted"))
+    box.outerHTML = travelChatHtml(flag.event, flag.ship ?? "");
+});
+
 Hooks.once("ready", () => {
+  applyReducedMotion();
   store.reload();
   store.subscribe(onStateChange);
   service.start();

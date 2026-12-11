@@ -1,13 +1,32 @@
 {
   "id": "nexus-galactic-navigation",
   "title": "Nexus Galactic Navigation",
-  "description": "Carte spatiale narrative et navigation multijoueur (Le Voile).",
-  "version": "0.1.0",
-  "authors": [{ "name": "HalTorns" }],
-  "compatibility": { "minimum": "14", "verified": "14", "maximum": "14" },
+  "description": "Carte spatiale narrative et navigation multijoueur. / Narrative space map and multiplayer navigation.",
+  "version": "0.2.0",
+  "authors": [
+    {
+      "name": "HalTorns"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14",
+    "maximum": "14"
+  },
   "esmodules": ["main.js"],
   "styles": ["main.css"],
-  "languages": [{ "lang": "fr", "name": "Français", "path": "lang/fr.json" }],
+  "languages": [
+    {
+      "lang": "fr",
+      "name": "Français",
+      "path": "lang/fr.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
   "socket": true,
   "url": "https://github.com/HalTorns/nexus-galactic-navigation",
   "manifest": "https://github.com/HalTorns/nexus-galactic-navigation/releases/latest/download/module.json",

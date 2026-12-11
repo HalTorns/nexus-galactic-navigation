@@ -18,6 +18,8 @@ import { button, h, icon, iconButton } from "./dom";
 import { DomApplication } from "./dom-application";
 import { MapViewport, type Line, type MarkerSpec } from "./map-viewport";
 import { isGM, userName, type NavContext } from "./context";
+import { reducedMotion } from "./module-settings";
+import { t } from "../i18n";
 
 type Selection = { kind: "poi"; id: string } | { kind: "point"; point: Point } | null;
 
@@ -41,16 +43,23 @@ const IMPACT_MS = 1200;
 const DISCOVERY_LABEL = { hidden: "Masqué", detected: "Détecté", known: "Connu" } as const;
 
 export const dangerLabel = (danger: Danger) =>
-  `N${danger} · ${interruptionChance(danger)} % d'incident`;
+  `N${danger} · ${t("{chance} % d'incident", { chance: interruptionChance(danger) })}`;
+
+/** Libellés de lieu calculés par le domaine (en français) : traduits à l'affichage. */
+export function placeLabel(label: string): string {
+  if (label === UNKNOWN_PLACE) return t(UNKNOWN_PLACE);
+  const free = /^Point libre \((\d+) %, (\d+) %\)$/.exec(label);
+  return free ? t("Point libre ({x} %, {y} %)", { x: free[1]!, y: free[2]! }) : label;
+}
 
 function dangerControls(prefix: string) {
   const select = h(
     "select",
-    { name: `${prefix}-danger`, "aria-label": "Niveau de danger" },
+    { name: `${prefix}-danger`, "aria-label": t("Niveau de danger") },
     ...DANGERS.map((d) => h("option", { value: d, text: dangerLabel(d) }))
   );
   const visible = h("input", { type: "checkbox", name: `${prefix}-visible` });
-  const label = h("label", { class: "ngn-check" }, visible, "Risque visible");
+  const label = h("label", { class: "ngn-check" }, visible, t("Risque visible"));
   return { select, visible, wrap: h("div", { class: "ngn-danger" }, select, label) };
 }
 
@@ -83,6 +92,10 @@ export class GalaxyNavigator extends DomApplication {
     });
   }
 
+  override get title() {
+    return t("Navigation galactique");
+  }
+
   static override DEFAULT_OPTIONS = {
     id: "ngn-navigator",
     classes: ["ngn", "ngn-navigator"],
@@ -98,13 +111,13 @@ export class GalaxyNavigator extends DomApplication {
     });
     this.#viewport = viewport;
     const title = h("h2", { class: "ngn-nav__title" });
-    const lock = iconButton("lock", "fa-solid fa-lock-open", "Verrouiller la navigation");
+    const lock = iconButton("lock", "fa-solid fa-lock-open", t("Verrouiller la navigation"));
     const gmTools = h(
       "div",
       { class: "ngn-toolbar__group" },
       lock,
-      iconButton("edit", "fa-solid fa-pen-ruler", "Éditer la carte"),
-      iconButton("manager", "fa-solid fa-layer-group", "Cartes galactiques")
+      iconButton("edit", "fa-solid fa-pen-ruler", t("Éditer la carte")),
+      iconButton("manager", "fa-solid fa-layer-group", t("Cartes galactiques"))
     );
     const toolbar = h(
       "header",
@@ -113,10 +126,10 @@ export class GalaxyNavigator extends DomApplication {
       h(
         "div",
         { class: "ngn-toolbar__group" },
-        iconButton("center", "fa-solid fa-crosshairs", "Centrer sur le vaisseau (C)"),
-        iconButton("zoomOut", "fa-solid fa-minus", "Dézoomer (−)"),
-        iconButton("zoomIn", "fa-solid fa-plus", "Zoomer (+)"),
-        iconButton("fit", "fa-solid fa-expand", "Ajuster à la fenêtre (0)")
+        iconButton("center", "fa-solid fa-crosshairs", t("Centrer sur le vaisseau (C)")),
+        iconButton("zoomOut", "fa-solid fa-minus", t("Dézoomer (−)")),
+        iconButton("zoomIn", "fa-solid fa-plus", t("Zoomer (+)")),
+        iconButton("fit", "fa-solid fa-expand", t("Ajuster à la fenêtre (0)"))
       ),
       gmTools
     );
@@ -202,7 +215,7 @@ export class GalaxyNavigator extends DomApplication {
             point: poi.position,
             size: poi.markerSize,
             logo: poi.logo,
-            label: UNKNOWN_PLACE,
+            label: t(UNKNOWN_PLACE),
             name: null,
             description: "",
             illustration: null,
@@ -230,10 +243,12 @@ export class GalaxyNavigator extends DomApplication {
       this.#mapId = map?.id ?? null;
       this.#selection = null;
     }
-    this.#els.title.textContent = map?.name ?? "Aucune carte publiée";
+    this.#els.title.textContent = map?.name ?? t("Aucune carte publiée");
     this.#els.gmTools.hidden = !gm;
     this.#els.lock.setAttribute("aria-pressed", String(state.locked));
-    const lockLabel = state.locked ? "Déverrouiller la navigation" : "Verrouiller la navigation";
+    const lockLabel = state.locked
+      ? t("Déverrouiller la navigation")
+      : t("Verrouiller la navigation");
     this.#els.lock.setAttribute("aria-label", lockLabel);
     this.#els.lock.dataset.tooltip = lockLabel;
     this.#els.lock.querySelector("i")!.className = state.locked
@@ -253,7 +268,7 @@ export class GalaxyNavigator extends DomApplication {
       point: poi.point,
       size: poi.size,
       logo: poi.logo,
-      label: gm ? `${poi.label} (${DISCOVERY_LABEL[poi.discovery]})` : poi.label,
+      label: gm ? `${poi.label} (${t(DISCOVERY_LABEL[poi.discovery])})` : poi.label,
       kind: "poi",
       className: `is-${poi.discovery}`,
       draggable: gm && !travelling,
@@ -265,7 +280,7 @@ export class GalaxyNavigator extends DomApplication {
         point: this.#selection.point,
         size: 22,
         logo: null,
-        label: "Destination choisie",
+        label: t("Destination choisie"),
         kind: "target"
       });
     if (state.travel)
@@ -274,7 +289,7 @@ export class GalaxyNavigator extends DomApplication {
         point: state.travel.destination,
         size: 30,
         logo: null,
-        label: "Destination du voyage",
+        label: t("Destination du voyage"),
         kind: "target",
         className: "is-travel-destination"
       });
@@ -383,6 +398,7 @@ export class GalaxyNavigator extends DomApplication {
   /** Onde rouge brève sur le vaisseau à l'arrêt d'un voyage interrompu (avant l'alerte). */
   #impact(viewport: MapViewport): void {
     this.#impactDue = false;
+    if (reducedMotion()) return;
     viewport.toggleMarkerClass(SHIP_ID, "is-impact", true);
     clearTimeout(this.#impactTimer);
     this.#impactTimer = setTimeout(
@@ -422,17 +438,20 @@ export class GalaxyNavigator extends DomApplication {
       parts.push(
         h("h3", {
           class: "ngn-sheet__name",
-          text: gm ? (poi.name ?? "") : (poi.name ?? UNKNOWN_PLACE)
+          text: gm ? (poi.name ?? "") : (poi.name ?? t(UNKNOWN_PLACE))
         })
       );
       if (gm)
         parts.push(
-          h("p", { class: `ngn-badge is-${poi.discovery}`, text: DISCOVERY_LABEL[poi.discovery] })
+          h("p", {
+            class: `ngn-badge is-${poi.discovery}`,
+            text: t(DISCOVERY_LABEL[poi.discovery])
+          })
         );
       if ((gm || poi.discovery === "known") && poi.description)
         parts.push(h("p", { class: "ngn-sheet__description", text: poi.description }));
     } else if (s.kind === "point") {
-      parts.push(h("h3", { class: "ngn-sheet__name", text: "Point libre" }));
+      parts.push(h("h3", { class: "ngn-sheet__name", text: t("Point libre") }));
       parts.push(
         h("p", {
           class: "ngn-muted",
@@ -442,7 +461,7 @@ export class GalaxyNavigator extends DomApplication {
     }
 
     const reason = this.#travelBlocker(state);
-    const label = s.kind === "point" ? "Voyager vers ce point" : "Voyager vers";
+    const label = s.kind === "point" ? t("Voyager vers ce point") : t("Voyager vers");
     if (gm) {
       const controls = dangerControls("depart");
       if (previous) controls.select.value = previous.value;
@@ -475,11 +494,11 @@ export class GalaxyNavigator extends DomApplication {
   }
 
   #travelBlocker(state: PrivateState): string | null {
-    if (!game.users?.activeGM) return "Aucun MJ connecté.";
-    if (!state.position) return "Aucune carte publiée.";
-    if (state.locked && !isGM()) return "La navigation est verrouillée.";
-    if (state.phase === "pending") return "Une demande est déjà en attente.";
-    if (state.phase === "travelling") return "Voyage en cours.";
+    if (!game.users?.activeGM) return t("Aucun MJ connecté.");
+    if (!state.position) return t("Aucune carte publiée.");
+    if (state.locked && !isGM()) return t("La navigation est verrouillée.");
+    if (state.phase === "pending") return t("Une demande est déjà en attente.");
+    if (state.phase === "travelling") return t("Voyage en cours.");
     return null;
   }
 
@@ -509,17 +528,17 @@ export class GalaxyNavigator extends DomApplication {
           "span",
           { class: "ngn-pill ngn-pill--warning" },
           icon("fa-solid fa-lock"),
-          "Navigation verrouillée"
+          t("Navigation verrouillée")
         )
       );
     if (!game.users?.activeGM)
       parts.push(
         h("span", {
           class: "ngn-pill ngn-pill--warning",
-          text: "Aucun MJ connecté : demandes impossibles"
+          text: t("Aucun MJ connecté : demandes impossibles")
         })
       );
-    if (state.phase === "idle") parts.push(h("span", { text: "Vaisseau à l'arrêt." }));
+    if (state.phase === "idle") parts.push(h("span", { text: t("Vaisseau à l'arrêt.") }));
     if (pending) {
       const label = projectPublic(state).pending!.destinationLabel;
       parts.push(
@@ -527,19 +546,22 @@ export class GalaxyNavigator extends DomApplication {
           "span",
           { class: "ngn-pill ngn-pill--request" },
           icon("fa-solid fa-hourglass-half"),
-          `${userName(pending.requesterId)} demande un voyage vers ${label}`
+          t("{who} demande un voyage vers {place}", {
+            who: userName(pending.requesterId),
+            place: placeLabel(label)
+          })
         )
       );
       if (gm) {
         const controls = dangerControls("approve");
         parts.push(
           controls.wrap,
-          button("approve", "Autoriser", "fa-solid fa-check"),
-          button("refuse", "Refuser", "fa-solid fa-xmark", { class: "ngn-danger" })
+          button("approve", t("Autoriser"), "fa-solid fa-check"),
+          button("refuse", t("Refuser"), "fa-solid fa-xmark", { class: "ngn-danger" })
         );
       } else if (pending.requesterId === game.user?.id)
-        parts.push(button("cancel", "Annuler la demande", "fa-solid fa-xmark"));
-      else parts.push(h("span", { class: "ngn-muted", text: "En attente du MJ." }));
+        parts.push(button("cancel", t("Annuler la demande"), "fa-solid fa-xmark"));
+      else parts.push(h("span", { class: "ngn-muted", text: t("En attente du MJ.") }));
     }
     if (travel) {
       const shown: Danger | null = gm ? travel.danger : travel.visibleDanger;
@@ -548,14 +570,14 @@ export class GalaxyNavigator extends DomApplication {
           "span",
           { class: "ngn-pill ngn-pill--travel" },
           icon("fa-solid fa-route"),
-          "Voyage en cours…"
+          t("Voyage en cours…")
         )
       );
       if (shown !== null)
         parts.push(
           h("span", {
             class: "ngn-pill",
-            text: `Risque ${dangerLabel(shown)}${gm && travel.visibleDanger === null ? " (masqué)" : ""}`
+            text: `${t("Risque {level}", { level: dangerLabel(shown) })}${gm && travel.visibleDanger === null ? ` ${t("(masqué)")}` : ""}`
           })
         );
     }

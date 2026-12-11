@@ -1,5 +1,7 @@
 import { MODULE_ID } from "../domain";
+import { t } from "../i18n";
 import { notifyError } from "./dom";
+import { fabSizePx, fabVisible } from "./fab-settings";
 
 type Position = { left: number; top: number };
 type Positions = Partial<Record<string, Position>>;
@@ -27,11 +29,49 @@ export interface ButtonState {
   alert: boolean;
 }
 
+type Handlers = { open: () => void; manager: () => void };
+let current: { button: HTMLButtonElement; update: (state: ButtonState) => void } | null = null;
+let lastState: ButtonState | null = null;
+let lastHandlers: Handlers | null = null;
+
+/** Réglages « Afficher » / « Taille » : reconstruit le bouton. */
+export function refreshFloatingButton() {
+  current?.button.remove();
+  current = null;
+  if (!lastHandlers || !fabVisible()) return;
+  current = createButton(lastHandlers);
+  if (lastState) current.update(lastState);
+}
+
+/** « Réinitialiser la position » : oublie la position mémorisée et replace le bouton. */
+export async function resetFloatingButton(): Promise<void> {
+  const userId = game.user?.id;
+  if (userId && game.settings) {
+    const positions = { ...game.settings.get(MODULE_ID, SETTING) };
+    delete positions[userId];
+    await game.settings.set(MODULE_ID, SETTING, positions);
+  }
+  refreshFloatingButton();
+}
+
 /** Bouton flottant déplaçable (même principe que Ship Command), position mémorisée par client. */
-export function mountFloatingButton(handlers: { open: () => void; manager: () => void }) {
+export function mountFloatingButton(handlers: Handlers) {
+  lastHandlers = handlers;
+  refreshFloatingButton();
+  return (state: ButtonState) => {
+    lastState = state;
+    current?.update(state);
+  };
+}
+
+function createButton(handlers: Handlers) {
   const userId = game.user?.id;
   const gm = game.user?.isGM === true;
   const button = document.createElement("button");
+  const size = fabSizePx();
+  button.style.width = `${size}px`;
+  button.style.height = `${size}px`;
+  button.style.fontSize = `${Math.round(size * 0.47)}px`;
   button.type = "button";
   button.className = "ngn ngn-fab";
   const icon = document.createElement("i");
@@ -59,7 +99,9 @@ export function mountFloatingButton(handlers: { open: () => void; manager: () =>
     button.style.top = `${position.top}px`;
   };
   place(position);
-  window.addEventListener("resize", () => place(position));
+  const onResize = () =>
+    button.isConnected ? place(position) : window.removeEventListener("resize", onResize);
+  window.addEventListener("resize", onResize);
 
   let drag: { id: number; x: number; y: number; start: Position; moved: boolean } | null = null;
   let suppressClick = false;
@@ -114,15 +156,16 @@ export function mountFloatingButton(handlers: { open: () => void; manager: () =>
       handlers.manager();
     });
 
-  return (state: ButtonState) => {
+  const update = (state: ButtonState) => {
     const label = gm
-      ? "Navigation galactique (clic droit : cartes galactiques)"
+      ? t("Navigation galactique (clic droit : cartes galactiques)")
       : state.blocked
-        ? `Navigation galactique : ${state.blocked}`
-        : "Navigation galactique";
+        ? t("Navigation galactique : {reason}", { reason: state.blocked })
+        : t("Navigation galactique");
     button.setAttribute("aria-label", label);
     button.dataset.tooltip = label;
     button.setAttribute("aria-disabled", String(!gm && !!state.blocked));
     button.classList.toggle("is-alert", state.alert);
   };
+  return { button, update };
 }

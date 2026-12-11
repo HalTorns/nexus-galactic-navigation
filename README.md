@@ -61,3 +61,20 @@ https://github.com/HalTorns/nexus-galactic-navigation/releases/latest/download/m
 
 Publier une version : mettre à jour `version` dans `public/module.json`, puis créer une release GitHub
 avec le tag `v<version>`. Le workflow `Release` construit le zip et attache `module.json` et le zip à la release.
+
+## Réglages (Paramètres > Configurer les paramètres > Nexus Galactic Navigation)
+
+| Réglage                                     | Portée      | Défaut                                                               |
+| ------------------------------------------- | ----------- | -------------------------------------------------------------------- |
+| Langue / Language                           | utilisateur | Automatique (langue de Foundry, anglais si ce n'est pas le français) |
+| Afficher le bouton flottant                 | utilisateur | oui                                                                  |
+| Taille du bouton flottant (48, 64, 80 px)   | utilisateur | 64 px                                                                |
+| Position du bouton flottant : Réinitialiser | utilisateur | bouton                                                               |
+| Durée d'un voyage (2 à 10 s)                | monde       | 3 s                                                                  |
+| Messages de voyage dans le chat             | monde       | non                                                                  |
+| Animations réduites                         | utilisateur | non                                                                  |
+
+## Traduction
+
+Français et anglais : `t("Texte français")` avec `src/i18n/en-strings.json` (le texte français sert de clé).
+Les messages renvoyés par le MJ actif (`N_`, erreurs du domaine) sont traduits à l'affichage, chez chaque joueur.

@@ -1,5 +1,6 @@
 import { clampPoint, type Logo, type MapBackground, type Point } from "../domain";
 import { h, logoElement, shipIconOffset } from "./dom";
+import { t } from "../i18n";
 
 /** Zoom minimal = ajustement « contain » : toute l'image visible, jamais plus petite. */
 export const ZOOM_MIN = 1;
@@ -85,14 +86,14 @@ export class MapViewport {
     this.#svg.classList.add("ngn-lines");
     this.#svg.setAttribute("aria-hidden", "true");
     this.#layer = h("div", { class: "ngn-markers" });
-    this.#empty = h("p", { class: "ngn-viewport__empty", text: "Aucune image de fond" });
+    this.#empty = h("p", { class: "ngn-viewport__empty", text: t("Aucune image de fond") });
     this.root = h(
       "div",
       {
         class: "ngn-viewport",
         tabindex: 0,
         role: "application",
-        "aria-label": "Carte : glisser pour déplacer, molette ou +/− pour zoomer, C pour centrer"
+        "aria-label": t("Carte : glisser pour déplacer, molette ou +/− pour zoomer, C pour centrer")
       },
       this.#stage,
       this.#svg,

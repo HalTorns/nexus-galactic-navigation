@@ -3,6 +3,7 @@ import { button, confirmTwice, h, iconButton, logoElement, notifyError } from ".
 import { DomApplication } from "./dom-application";
 import type { NavContext } from "./context";
 import { pickImage } from "./pickers";
+import { t } from "../i18n";
 
 /** Galaxy Manager (MJ) : bibliothèque de cartes, publication, vaisseau commun, verrouillage. */
 export class GalaxyManager extends DomApplication {
@@ -23,6 +24,10 @@ export class GalaxyManager extends DomApplication {
     });
   }
 
+  override get title() {
+    return t("Cartes galactiques");
+  }
+
   static override DEFAULT_OPTIONS = {
     id: "ngn-manager",
     classes: ["ngn", "ngn-manager"],
@@ -34,16 +39,16 @@ export class GalaxyManager extends DomApplication {
       type: "text",
       name: "shipName",
       maxlength: 120,
-      "aria-label": "Nom du vaisseau"
+      "aria-label": t("Nom du vaisseau")
     });
     const shipIcon = h(
       "select",
-      { name: "shipIcon", "aria-label": "Logo du vaisseau" },
-      ...SHIP_ICONS.map((i) => h("option", { value: i.key, text: i.label })),
-      h("option", { value: "__image", text: "Image…" })
+      { name: "shipIcon", "aria-label": t("Logo du vaisseau") },
+      ...SHIP_ICONS.map((i) => h("option", { value: i.key, text: t(i.label) })),
+      h("option", { value: "__image", text: t("Image…") })
     );
     const shipPreview = h("span", { class: "ngn-ship-preview" });
-    const lock = button("lock", "Verrouiller", "fa-solid fa-lock-open");
+    const lock = button("lock", t("Verrouiller"), "fa-solid fa-lock-open");
     const list = h("ol", { class: "ngn-map-list" });
     content.append(
       h(
@@ -52,21 +57,21 @@ export class GalaxyManager extends DomApplication {
         h(
           "div",
           { class: "ngn-manager__top" },
-          button("create", "Nouvelle carte", "fa-solid fa-plus"),
-          button("navigator", "Navigation", "fa-solid fa-satellite"),
+          button("create", t("Nouvelle carte"), "fa-solid fa-plus"),
+          button("navigator", t("Navigation"), "fa-solid fa-satellite"),
           lock
         ),
         h(
           "section",
           { class: "ngn-card ngn-ship" },
-          h("h3", { text: "Vaisseau commun" }),
+          h("h3", { text: t("Vaisseau commun") }),
           h(
             "div",
             { class: "ngn-ship__row" },
             shipPreview,
             shipName,
             shipIcon,
-            iconButton("shipImage", "fa-solid fa-image", "Choisir une image pour le logo")
+            iconButton("shipImage", "fa-solid fa-image", t("Choisir une image pour le logo"))
           )
         ),
         list
@@ -95,7 +100,7 @@ export class GalaxyManager extends DomApplication {
         class: state.locked ? "fa-solid fa-lock" : "fa-solid fa-lock-open",
         "aria-hidden": "true"
       }),
-      state.locked ? "Déverrouiller" : "Verrouiller"
+      state.locked ? t("Déverrouiller") : t("Verrouiller")
     );
     lock.classList.toggle("ngn-warning", state.locked);
     lock.setAttribute("aria-pressed", String(state.locked));
@@ -114,10 +119,13 @@ export class GalaxyManager extends DomApplication {
             "span",
             { class: "ngn-map-row__name" },
             h("strong", { text: map.name }),
-            active ? h("span", { class: "ngn-badge is-known", text: "Publiée" }) : null,
+            active ? h("span", { class: "ngn-badge is-known", text: t("Publiée") }) : null,
             h("span", {
               class: "ngn-muted",
-              text: `${map.pois.length} lieu${map.pois.length > 1 ? "x" : ""}`
+              text:
+                map.pois.length > 1
+                  ? t("{count} lieux", { count: map.pois.length })
+                  : t("{count} lieu", { count: map.pois.length })
             })
           ),
           h(
@@ -126,20 +134,20 @@ export class GalaxyManager extends DomApplication {
             iconButton(
               "publish",
               "fa-solid fa-satellite-dish",
-              active ? "Replacer le vaisseau" : "Publier cette carte",
+              active ? t("Replacer le vaisseau") : t("Publier cette carte"),
               { disabled: travelling || !map.background }
             ),
             active
-              ? iconButton("unpublish", "fa-solid fa-eye-slash", "Dépublier", {
+              ? iconButton("unpublish", "fa-solid fa-eye-slash", t("Dépublier"), {
                   disabled: travelling
                 })
               : null,
-            iconButton("edit", "fa-solid fa-pen-ruler", "Éditer"),
-            iconButton("duplicate", "fa-solid fa-copy", "Dupliquer"),
+            iconButton("edit", "fa-solid fa-pen-ruler", t("Éditer")),
+            iconButton("duplicate", "fa-solid fa-copy", t("Dupliquer")),
             iconButton(
               "delete",
               "fa-solid fa-trash",
-              active ? "Dépubliez avant de supprimer" : "Supprimer",
+              active ? t("Dépubliez avant de supprimer") : t("Supprimer"),
               { disabled: active }
             )
           )
@@ -150,7 +158,7 @@ export class GalaxyManager extends DomApplication {
       list.append(
         h("li", {
           class: "ngn-muted ngn-empty",
-          text: "Aucune carte. Créez-en une pour commencer."
+          text: t("Aucune carte. Créez-en une pour commencer.")
         })
       );
   }
@@ -199,11 +207,14 @@ export class GalaxyManager extends DomApplication {
           await this.ctx.run({
             action: "duplicateMap",
             mapId: map.id,
-            name: `${map.name} (copie)`.slice(0, 120)
+            name: `${map.name} ${t("(copie)")}`.slice(0, 120)
           });
         return;
       case "delete":
-        if (map && confirmTwice(target, `Confirmer la suppression de « ${map.name} »`))
+        if (
+          map &&
+          confirmTwice(target, t("Confirmer la suppression de « {name} »", { name: map.name }))
+        )
           await this.ctx.run({ action: "deleteMap", mapId: map.id });
         return;
     }

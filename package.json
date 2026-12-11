@@ -1,6 +1,6 @@
 {
   "name": "nexus-galactic-navigation",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Module Foundry VTT V14 « Nexus Galactic Navigation » : carte spatiale narrative et navigation multijoueur (Le Voile).",

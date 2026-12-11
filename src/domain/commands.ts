@@ -50,6 +50,8 @@ export interface Context {
   now: number;
   random: () => number;
   newId: () => Id;
+  /** Durée d'un voyage (réglage monde) ; 3 s par défaut. */
+  travelMs?: number;
 }
 
 /** Retour d'une commande refusée : message lisible pour l'utilisateur. */
@@ -207,14 +209,14 @@ function startTravel(
     origin,
     destination,
     startedAt: ctx.now,
-    durationMs: TRAVEL_DURATION_MS,
+    durationMs: ctx.travelMs ?? TRAVEL_DURATION_MS,
     headingDeg,
     visibleDanger: dangerVisible ? level : null,
     danger: level,
     outcome: interrupted ? "interrupted" : "arrived",
     stopFraction,
     // Le vaisseau suit easeInOutSine : il atteint la fraction d'arrêt à easeInOutSineInverse(f).
-    finishAt: ctx.now + TRAVEL_DURATION_MS * easeInOutSineInverse(stopFraction)
+    finishAt: ctx.now + (ctx.travelMs ?? TRAVEL_DURATION_MS) * easeInOutSineInverse(stopFraction)
   };
   return {
     ...state,
